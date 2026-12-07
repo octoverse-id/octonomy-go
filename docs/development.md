@@ -168,7 +168,7 @@ job runs `make smoke`, so CI and your laptop execute identical logic, guard incl
 The job is no longer advisory: it fails the PR. It does not yet *block the merge* — that needs its
 check context, **`integration smoke test`** (the job's display name, not the `smoke` job id), added
 to main's branch-protection required contexts, which currently list `lint`, `test (1.24)`,
-`test (1.25)`, `vuln`, and `integration suite`.
+`test (oldstable)`, `test (stable)`, `vuln`, and `integration suite`.
 
 ### Full integration suite
 
@@ -235,8 +235,8 @@ The suite does exactly that, with a comment saying it is not how anyone should c
 
 CI runs it in the **`integration suite`** job, on its own container, with `OCTONOMY_SMOKE_REQUIRED=1`
 for the same reason the smoke job sets it. It is a **required context**: `integration suite` sits in
-main's branch protection alongside `lint`, `test (1.24)`, `test (1.25)` and `vuln`, so a failure here
-blocks the merge.
+main's branch protection alongside `lint`, `test (1.24)`, `test (oldstable)`, `test (stable)` and
+`vuln`, so a failure here blocks the merge.
 
 It was promoted on introduction rather than after a soak. The property it guards — that a merchant-A
 client can never read a merchant-B row — is the one whose regression is least likely to be caught
@@ -559,7 +559,7 @@ part of the contract no driver touches is still a change nobody is asked about.
 version. It runs on every pull request as the **`contract inventory`** job and is safe to block a
 merge, because it can only fail on something in this repository. It does not block one *yet* — that
 needs its check context added to main's branch protection, which today requires `lint`, `test (1.24)`,
-`test (1.25)`, `vuln`, and `integration suite`. Until then it fails the PR and nothing more, exactly
+`test (oldstable)`, `test (stable)`, `vuln`, and `integration suite`. Until then it fails the PR and nothing more, exactly
 as the `integration smoke test` job does.
 
 `make contract-drift` adds the cross-repository comparison and runs **weekly**, in

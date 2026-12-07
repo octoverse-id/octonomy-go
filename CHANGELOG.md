@@ -185,6 +185,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that looks `oldstable` up rather than pinning a patch, and `docs/release.md` no longer asks for a
   1.25.x — and corrects its claim that the toolchain which built the scanner does not matter: it
   does not choose the standard library scanned, but one older than it cannot load it.
+- **No CI job tested the SDK on a Go that upstream still patches**
+  ([#132](https://github.com/octoverse-id/octonomy-go/issues/132)). The `test` matrix was
+  `["1.24", "1.25"]`, and upstream patches neither. Go 1.26 and 1.27 are the releases a consumer
+  adopting `v2.0.0` will run, and no job built, vetted or tested the SDK on either. `vuln` had
+  moved to `oldstable` under #123, but it only scans. Nothing in this module was broken: the test
+  job's steps pass unchanged on go1.26.11 and go1.27.4. The matrix is now
+  `["1.24", "oldstable", "stable"]`:
+  - **The floor stays a literal** because it is `go.mod`'s `go` directive. It is the only job that
+    catches a post-1.24 standard-library call, which a newer toolchain does not flag.
+  - **The two patched releases are aliases**, so the matrix cannot age into unsupported Go again.
+  - **Their check names never change.** `test (oldstable)` and `test (stable)` replace
+    `test (1.25)` in main's required contexts, and a literal minor would rename a required check
+    on every Go release. The required-context lists in `ci.yml` and `docs/development.md` move
+    with the setting.
 
 ## [2.0.0-rc.1] - 2026-09-22
 

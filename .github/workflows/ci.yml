@@ -52,8 +52,24 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      # The floor, plus the two releases upstream patches -- the Go a consumer
+      # actually runs (#132). This matrix read ["1.24", "1.25"] until both had left
+      # upstream support, at which point no job here built or tested the SDK on
+      # any Go a consumer could still get a security fix for.
+      #
+      # "1.24" is a literal because it is go.mod's `go` directive and moves only
+      # when that does. It is the one entry that can catch a post-1.24 standard
+      # library call: a newer toolchain enforces the directive's LANGUAGE version,
+      # never its standard library.
+      #
+      # The other two are aliases, for the reason the vuln job gives below: a
+      # literal minor ages into an unpatched release every six months. They also
+      # keep the check names stable. These names are branch-protection required
+      # contexts -- `test (oldstable)`, `test (stable)` -- and a required context
+      # that stops reporting blocks every PR, so a literal would need a protection
+      # change on every Go release.
       matrix:
-        go-version: ["1.24", "1.25"]
+        go-version: ["1.24", "oldstable", "stable"]
     steps:
       - uses: actions/checkout@v7
       - name: Set up Go ${{ matrix.go-version }}
@@ -93,8 +109,8 @@ jobs:
   #
   # NOT YET A MERGE GATE. Like the smoke job before it, this fails the PR but does
   # not block the merge until its check context is added to main's branch
-  # protection -- which today requires lint, test (1.24), test (1.25), vuln, and
-  # "integration suite", and nothing else. The required-context name is the
+  # protection -- which today requires lint, test (1.24), test (oldstable),
+  # test (stable), vuln, and "integration suite", and nothing else. The required-context name is the
   # DISPLAY name, "contract inventory", not the job id `contract`.
   contract:
     name: contract inventory
@@ -127,14 +143,14 @@ jobs:
         uses: actions/setup-go@v7
         with:
           # The scan's verdict is about THIS Go's standard library, so it has to
-          # be a Go that upstream still patches -- the one Go version in this
-          # file that must move by itself. A literal minor ages into a release no
+          # be a Go that upstream still patches -- which is why it, like the test
+          # matrix's aliases, must move by itself. A literal minor ages into a release no
           # fix will ever reach: this job pinned "1.25", and once 1.27 shipped,
           # nine stdlib advisories against go1.25.14 (GO-2026-6603..6617, fixed
           # only in go1.26.9) made it unpassable on every run from 2026-10-09
           # (#123; support/go1.13 hit it first, #121). "1.26" would repeat that
           # when 1.28 ships. `oldstable` is the older of the two patched
-          # releases, the supported one nearest the test matrix above.
+          # releases, and the same Go the test matrix's `oldstable` entry runs.
           go-version: oldstable
           cache: true
       # Installed and run as two explicit steps rather than through
@@ -220,8 +236,9 @@ jobs:
   # smoke test", not the job id `smoke`. Add that string to main's
   # branch-protection required contexts -- dropping continue-on-error makes this
   # blocking on the PR, not on the merge. Today main requires lint, test (1.24),
-  # test (1.25), vuln, and "integration suite"; the advisory `harness` job was
-  # never among them, so replacing it strands no required context.
+  # test (oldstable), test (stable), vuln, and "integration suite"; the advisory
+  # `harness` job was never among them, so replacing it strands no required
+  # context.
   smoke:
     name: integration smoke test
     runs-on: ubuntu-latest
@@ -299,11 +316,12 @@ jobs:
   #
   # A MERGE GATE. Its context, "integration suite" -- the job's DISPLAY name, not
   # the job id `integration` -- is in main's branch-protection required contexts
-  # alongside lint, test (1.24), test (1.25), and vuln. It was promoted on
-  # introduction rather than after a soak: the property it guards, that a
-  # merchant-A client can never read a merchant-B row, is the one whose
-  # regression is least likely to be caught anywhere else and most expensive to
-  # ship, and the incremental flake risk over the already-blocking `smoke` job is
+  # alongside lint, test (1.24), test (oldstable), test (stable), and vuln. It
+  # was promoted on introduction rather than after a soak: the property it
+  # guards, that a merchant-A client can never read a merchant-B row, is the one
+  # whose regression is least likely to be caught anywhere else and most
+  # expensive to ship, and the incremental flake risk over the already-blocking
+  # `smoke` job is
   # small -- both boot the same container the same way, so a registry or Docker
   # hiccup reddens that one too.
   #
