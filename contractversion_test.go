@@ -132,8 +132,24 @@ type versionSite struct {
 	Idx   int // byte offset of Token within Line
 }
 
-// before returns the text preceding the token, spanning into the previous lines.
-func (s versionSite) before() string { return s.Prev + "\n" + s.Line[:s.Idx] }
+// before returns the text preceding the token, spanning into the previous lines,
+// with each line break -- and the comment marker that resumes the next line --
+// read as the one space it stands for.
+//
+// Look-back alone did not make wrapped prose classifiable. A phrase that is
+// itself split by the wrap -- "from\nserver 3.2.1" in the README, "from\n// server"
+// in a Go comment -- never matched "from server", so the site passed only while
+// its version equalled the marker, and #134 found it unclassified the moment the
+// marker moved. Joining the wrap gives a phrase across a line break exactly the
+// reading it has on one line: it adds no phrase a category accepts, so it can
+// exempt only what the same words would exempt unwrapped.
+func (s versionSite) before() string {
+	return wrapBreak.ReplaceAllString(s.Prev+"\n"+s.Line[:s.Idx], " ")
+}
+
+// wrapBreak is a line break plus the indentation and comment marker (// or #)
+// that continue a wrapped sentence on the next line.
+var wrapBreak = regexp.MustCompile(`[ \t]*\n[ \t]*(?:(?://+|#+)[ \t]*)?`)
 
 // after returns the text following the token on its own line.
 func (s versionSite) after() string { return s.Line[s.Idx+len(s.Token):] }
@@ -161,10 +177,25 @@ func (s versionSite) precededBy(window int, phrases ...string) bool {
 // followedBy reports whether any phrase appears within window bytes after the
 // token. Version-range caveats qualify from either side -- "before 3.2.1" and
 // "3.2.1 and newer" are the same category read from opposite ends.
+//
+// The window stops at the end of the token's sentence. A phrase in the NEXT
+// sentence qualifies a different statement, and reading across the boundary is
+// how docs/development.md's "both at release **3.2.1**. When targeting a new
+// server contract, refresh..." passed as server history -- on " contract," and
+// " refresh", from a sentence about something else -- while it named a contract
+// the repository no longer vendored (#134).
 func (s versionSite) followedBy(window int, phrases ...string) bool {
 	a := s.after()
-	return containsAny(a[:min(window, len(a))], phrases...)
+	a = a[:min(window, len(a))]
+	if end := sentenceEnd.FindStringIndex(a); end != nil {
+		a = a[:end[0]]
+	}
+	return containsAny(a, phrases...)
 }
+
+// sentenceEnd is a full stop, question or exclamation mark -- after any closing
+// emphasis, code span or bracket -- followed by whitespace or the end of the line.
+var sentenceEnd = regexp.MustCompile("[.!?][*_`)\\]]*(?:\\s|$)")
 
 // contractVersionExemptions is the registry. Order does not matter; the first
 // match wins and its name is reported when a test asks why a token passed.
@@ -192,8 +223,13 @@ var contractVersionExemptions = []contractVersionExemption{
 		Name:   "harness-image-pin",
 		Reason: "The container floor for the integration suite, deliberately independent of the vendored contract. Matched by the image reference it sits in, never by value: the two numbers were 3.1.0 and 3.2.0 at the same time until #84.",
 		Match: func(s versionSite) bool {
+			// The floor is the same role from the other side: the oldest image
+			// the pin may name, which since #134 is a different number from the
+			// pin itself (3.2.1 against 3.2.2). Matched by the word that makes it
+			// a floor, never by its value.
 			return strings.Contains(s.Line, "octonomy:"+s.Token) ||
-				s.precededBy(60, "harness_image", "harness image", "ghcr.io/")
+				s.precededBy(60, "harness_image", "harness image", "ghcr.io/") ||
+				s.followedBy(16, " is a floor", " is the floor", " as a floor", " as the floor")
 		},
 	},
 	{
@@ -220,12 +256,18 @@ var contractVersionExemptions = []contractVersionExemption{
 		Name:   "version-range-caveat",
 		Reason: "Names the servers on one side of a behaviour change (the tags ORDER BY, the namespace surface). The boundary is a fact about those releases and does not move when the vendored contract does.",
 		Match: func(s versionSite) bool {
+			// Both comparison signs, in both spellings: "\u2264 3.2.0" was recognised
+			// and its mirror "\u2265 3.2.1" was not, so the second row of the same
+			// table in docs/api.md passed only while it equalled the marker (#134).
+			// A trailing "+" is the same caveat whether or not the sentence goes
+			// on after it on the same line.
 			return s.precededBy(30,
-				"pre-", "before", "older than", "and older", "\u2264", "<=", "as of the", "from server",
+				"pre-", "before", "older than", "and older", "\u2264", "<=", "\u2265", ">=", "as of the", "from server",
 				"since", "pointed at", "post-", "on a server older than") ||
 				s.followedBy(26,
 					" and newer", " and older", " or newer", " or older", "-or-newer", "-or-older",
-					"** and", "` and", "** or", "` or", "+ ", " which predates", ", which predates")
+					"** and", "` and", "** or", "` or", "+ ", " which predates", ", which predates") ||
+				strings.TrimSpace(s.after()) == "+"
 		},
 	},
 	{
@@ -240,11 +282,24 @@ var contractVersionExemptions = []contractVersionExemption{
 		Name:   "server-history",
 		Reason: "Narrates what the server shipped when, or which contract this SDK sat on before a refresh. The reason a mechanism exists, not a claim about what is vendored now.",
 		Match: func(s versionSite) bool {
+			// The history verbs count on EITHER side of the token. "added the" and
+			// "fixed it" were recognised only before it, so "server 3.2.1 added the
+			// ORDER BY" and "Server 3.2.1 fixed it" passed only while they equalled
+			// the marker (#134).
+			//
+			// So does link text pointing at an upstream server ISSUE or PULL
+			// REQUEST: "[Server 3.2.1](.../octonomy/issues/162)" names the release
+			// that carried that change. A release or tag link is deliberately not
+			// enough -- "vendored at [server 3.2.1](.../releases/tag/v3.2.1)" is a
+			// claim, and a link to the release proves nothing about it.
 			return s.precededBy(110,
 				"shipped", "the server was", "while the server", "added the", "fixed it", "fixed the",
 				"had no", "sat on", "sit on", "came to sit", "was written against", "moved",
 				"drifted", "pinned at server", "predates", "server changelog") ||
-				s.followedBy(60, " contract while", " contract,", " and had drifted", " refresh says", " refresh", " threads", " with a second", " with an entire")
+				s.followedBy(60, " contract while", " contract,", " and had drifted", " refresh says", " refresh", " threads", " with a second", " with an entire",
+					" added the", " adds the", " fixed it", " fixed the") ||
+				strings.HasPrefix(s.after(), "](https://github.com/octoverse-id/octonomy/issues/") ||
+				strings.HasPrefix(s.after(), "](https://github.com/octoverse-id/octonomy/pull/")
 		},
 	},
 	{
@@ -826,6 +881,95 @@ func TestContractVersionGuardCatchesAStaleClaim(t *testing.T) {
 			token:    "3.1.0",
 			exempt:   true,
 			whatItIs: "a container floor, a different number by role",
+		},
+		// #134 moved the marker off 3.2.1 and found ten correct mentions of it
+		// that no category had ever classified -- each had passed only by
+		// equalling the marker -- and one stale claim a category was swallowing.
+		// The first seven are those shapes; the last three are the claims the
+		// widened categories must still refuse.
+		{
+			name:     "a range caveat whose PHRASE is split by the wrap",
+			path:     "README.md",
+			prev:     "sort order is per endpoint — vocabularies and aliases by `(name, slug, id)`, and tags too *from",
+			line:     "server 3.2.1* (see below), audit logs and assignments by their timestamp descending.",
+			token:    "3.2.1",
+			exempt:   true,
+			whatItIs: "look-back found the line above but never matched a phrase broken across it",
+		},
+		{
+			name:     "a range caveat split by the wrap of a Go comment",
+			path:     "pagination.go",
+			prev:     "\t// order by (name, slug, id), and so do tags from",
+			line:     "\t// server 3.1.0 (before that they were unordered).",
+			token:    "3.1.0",
+			exempt:   true,
+			whatItIs: "the comment marker that resumes the line is part of the wrap, not of the sentence",
+		},
+		{
+			name:     "a range caveat with ≥",
+			path:     "docs/api.md",
+			line:     "| **≥ 3.2.1** | Same as vocabularies and aliases: a **fixed** result set pages deterministically |",
+			token:    "3.2.1",
+			exempt:   true,
+			whatItIs: "the mirror of the ≤ row above it in the same table",
+		},
+		{
+			name:     "a range caveat whose + ends the line",
+			path:     "examples/tags/main.go",
+			line:     "\t// request cannot shift under itself. Paging it is fine against a 3.2.1+",
+			token:    "3.2.1",
+			exempt:   true,
+			whatItIs: "the same caveat as \"3.2.1+ server\", wrapped one word earlier",
+		},
+		{
+			name:     "server history whose verb follows the version",
+			path:     "pagination.go",
+			line:     "// Server 3.2.1 fixed it (upstream octonomy#162): the list now orders by",
+			token:    "3.2.1",
+			exempt:   true,
+			whatItIs: "\"fixed it\" was recognised only before the token",
+		},
+		{
+			name:     "a version as the link text of an upstream server issue",
+			path:     "docs/api.md",
+			line:     "[Server 3.2.1](https://github.com/octoverse-id/octonomy/issues/162) adds the explicit",
+			token:    "3.2.1",
+			exempt:   true,
+			whatItIs: "names the release that carried that change",
+		},
+		{
+			name:     "the harness floor",
+			path:     "integration_suite_test.go",
+			line:     "// This test is also why scripts/octonomy-harness.sh treats 3.2.1 as a floor.",
+			token:    "3.2.1",
+			exempt:   true,
+			whatItIs: "the oldest image the pin may name, a different number from the pin since #134",
+		},
+		{
+			name:     "a stale claim whose NEXT sentence carries a history phrase",
+			path:     "docs/development.md",
+			prev:     "`docs/openapi-v2.yaml` (`/api/v2`) and `docs/openapi.yaml` (`/api/v1`) are vendored from the Octonomy",
+			line:     "server, both at release **3.1.0**. When targeting a new server contract, refresh **both** (the server",
+			token:    "3.1.0",
+			exempt:   false,
+			whatItIs: "the site #134 found exempt on \" contract,\" and \" refresh\" from the following sentence",
+		},
+		{
+			name:     "a stale claim linking the server RELEASE",
+			path:     "docs/api.md",
+			line:     "Both specs are vendored at [server 3.1.0](https://github.com/octoverse-id/octonomy/releases/tag/v3.1.0).",
+			token:    "3.1.0",
+			exempt:   false,
+			whatItIs: "only an issue or pull-request link names a change; a release link proves nothing about a claim",
+		},
+		{
+			name:     "a stale claim split by the wrap of a Go comment",
+			path:     "doc.go",
+			prev:     "// surface, /api/v2 (server release",
+			line:     "// 3.1.0), and can be pointed at /api/v1 instead.",
+			token:    "3.1.0",
+			exempt:   false,
+			whatItIs: "joining the wrap must give a claim its one-line reading, which is a claim",
 		},
 	}
 

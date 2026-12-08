@@ -613,11 +613,24 @@ func TestRenamedMethodFailsInventory(t *testing.T) {
 
 // TestRecordedVersionMismatchFails covers the prose in docs/versioning.md, which
 // nothing else checks.
+//
+// The marker it replaces is read from the staged copy rather than written here.
+// A literal named the contract of the day, so every refresh broke this test
+// (#85 edited it, #134 found it again) on a fixture that had nothing to do with
+// the refresh.
 func TestRecordedVersionMismatchFails(t *testing.T) {
 	repo := stageRepo(t)
-	edit(t, filepath.Join(repo, "docs", "versioning.md"),
+	versioning := filepath.Join(repo, "docs", "versioning.md")
+	recorded, err := RecordedContractVersion(versioning)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if recorded == "2.0.0" {
+		t.Fatal("the recorded contract is already 2.0.0, so replacing it with 2.0.0 proves nothing")
+	}
+	edit(t, versioning,
 		"<!-- contract-version:",
-		"<!-- contract-version: 3.2.1 -->",
+		"<!-- contract-version: "+recorded+" -->",
 		"<!-- contract-version: 2.0.0 -->")
 
 	assertFinding(t, runLocal(t, repo), "docs/versioning.md records server 2.0.0")

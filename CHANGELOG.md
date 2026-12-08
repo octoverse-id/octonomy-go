@@ -126,6 +126,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `loopclosure`, which is why the loop-capture rewrite is caught rather than silent.
 
 ### Changed
+- **The vendored contracts track server 3.2.2**
+  ([#134](https://github.com/octoverse-id/octonomy-go/issues/134)). 3.2.2 is a security patch.
+  The specs moved from 3.2.1 with two differences only: `info.version`, and a newly documented
+  `503` on `GET /health/ready`, a status that endpoint could already return. **No client
+  change**: the SDK already reports that `503 {"status": "unavailable"}` as `CodeNotReady`, and
+  `make contract-check` passes with no change to `docs/contract-coverage.yaml`.
+  - **The integration harness boots `ghcr.io/octoverse-id/octonomy:3.2.2`**, so both suites run
+    against the server the contracts name. The documented floor is unchanged: 3.2.1 is the floor
+    because it is the first release whose `GET /tags` carries an `ORDER BY`.
+  - **`Health.Ready` documents how its answer depends on the server version.** From 3.2.2 the
+    probe runs `SELECT 1` on every call. Before it, the probe could keep answering 200 for up to
+    60 seconds after the database went away, and a dead pooled connection could escape as a bare
+    500, which the SDK reports as `CodeUnexpectedStatus` rather than `IsNotReady` (upstream
+    octonomy#177).
+  - **The contract-version prose guard had two blind spots, both found by moving the marker.**
+    - **Ten correct mentions of the previous marker value had never been classified.** Each
+      records the release that added the tags `ORDER BY`, and each had passed only because it
+      equalled the marker — the trap the guard's harness-pin comment describes. They missed every
+      category for four reasons: a phrase split by a line wrap ("from⏎server"), `≥` where only
+      `≤` was recognised, a history verb after the version rather than before it, and a `+` at
+      the end of a line. The look-back now reads a wrap, comment marker included, as the space it
+      stands for. The range category takes `≥`/`>=` and a trailing `+`. Server history takes its
+      verbs on either side, and a version used as link text for an upstream server issue or pull
+      request. The harness category also covers its *floor*.
+    - **One stale claim was being exempted.** `docs/development.md` still named the previous
+      contract as the vendored one, and `server-history` let it through on " contract," and
+      " refresh" from the *next* sentence. The guard's look-ahead now stops at the end of the
+      token's sentence. With that bound, restoring all ten vendored-at claims to the previous
+      version makes the guard flag exactly those ten.
+  - **Ten regression cases** pin each change: seven shapes that must be exempt, and three stale
+    claims that must still fail — one followed by a history phrase in the next sentence, one
+    linking the server *release* rather than an issue, and one split by a Go comment wrap.
+    Undoing each change on its own fails exactly the case written for it.
 - **[`docs/designs/octonomy-3.1-upgrade-go113.md`](docs/designs/octonomy-3.1-upgrade-go113.md) says
   it is superseded in part.** Its compat-line freeze is reversed by #88 for `/api/v2`, namespace
   scoping and the eight resource groups — **and only those**. **Webhooks remain out of scope**, now
