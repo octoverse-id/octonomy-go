@@ -2164,7 +2164,7 @@ func TestIntegration_NullClearsOnlyTheNullableFields(t *testing.T) {
 // every run. It is still worth having: it is the only route to a (name, slug)
 // tie through the public API, and the server pins the id tiebreaker directly.
 //
-// This test is also why scripts/octonomy-harness.sh pins 3.2.1 as a floor.
+// This test is also why scripts/octonomy-harness.sh treats 3.2.1 as a floor.
 // Against an older image it is expected to fail rather than pass vacuously --
 // verified against 3.1.0, which placed every row wrong on the run that checked
 // it. An unordered query is undefined rather than adversarial, so

@@ -3,8 +3,8 @@
 How SDK methods map to Octonomy REST endpoints. The vendored specs are the reference for endpoints,
 parameters, and field names; this page is the client-side view.
 
-- [`openapi-v2.yaml`](openapi-v2.yaml) — `/api/v2`, server **3.2.1**. The default surface.
-- [`openapi.yaml`](openapi.yaml) — `/api/v1`, server **3.2.1**. Both specs now track the same server
+- [`openapi-v2.yaml`](openapi-v2.yaml) — `/api/v2`, server **3.2.2**. The default surface.
+- [`openapi.yaml`](openapi.yaml) — `/api/v1`, server **3.2.2**. Both specs now track the same server
   release.
 
 **One exception, and it is load-bearing: the vendored spec is wrong about response envelopes.** On
@@ -493,7 +493,14 @@ check for anything embedding Octonomy.
 | Call | HTTP | Answers |
 | ---- | ---- | ------- |
 | `Health.Live` | `GET /health/live` | `200 {"status": "ok"}`, unconditionally — the process is up |
-| `Health.Ready` | `GET /health/ready` | `200 {"status": "ok"}`, or `503 {"status": "unavailable"}` when the database connection will not open |
+| `Health.Ready` | `GET /health/ready` | `200 {"status": "ok"}`, or `503 {"status": "unavailable"}` when the server cannot reach its database |
+
+**How promptly `Ready` goes false depends on the server.** From server 3.2.2 the probe runs `SELECT 1`
+on every call and answers `503` on the first probe after the database becomes unreachable. Before it,
+a worker reusing a pooled connection could keep answering `200` for up to 60 seconds after the
+database went away, and a dead connection could escape as a bare `500`. The SDK reports that `500` as
+`CodeUnexpectedStatus`, not `IsNotReady`, because no status body comes with it
+([upstream octonomy#177](https://github.com/octoverse-id/octonomy/issues/177)).
 
 **Two entry points, one code path.** `New` requires a `Token` and a `TenantID`, so a caller with
 neither could not construct a client at all in order to reach an endpoint that needs neither —

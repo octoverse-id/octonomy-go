@@ -259,7 +259,7 @@ make dev-server-logs   # dump container logs
 make dev-server-down   # tear everything down
 ```
 
-It starts Postgres 16 and the pinned `ghcr.io/octoverse-id/octonomy:3.2.1` image on a private Docker
+It starts Postgres 16 and the pinned `ghcr.io/octoverse-id/octonomy:3.2.2` image on a private Docker
 network, applies migrations, mints three service tokens, waits for `/health/ready`, and then **proves
 the environment actually works** before reporting success. Credentials land in
 `.octonomy-harness.env` (git-ignored, mode 600):
@@ -349,7 +349,7 @@ drift apart on setup. CI reaches it through the `.github/actions/octonomy-harnes
 ## Keeping the contract current
 
 `docs/openapi-v2.yaml` (`/api/v2`) and `docs/openapi.yaml` (`/api/v1`) are vendored from the Octonomy
-server, both at release **3.2.1**. When targeting a new server contract, refresh **both** (the server
+server, both at release **3.2.2**. When targeting a new server contract, refresh **both** (the server
 generates one per `--api-version` with `make openapi`; copy the files here), reconcile any type
 changes, and update:
 
