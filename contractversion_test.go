@@ -575,7 +575,7 @@ var contractVersionExemptions = []contractVersionExemption{
 			// "This SDK uses server v3.1.0" carries no claim word, and was a
 			// v-tag until the sentence's SUBJECT was checked too: a v-prefixed
 			// version in a sentence about the server or its API is the server's.
-			sentence := proseOf(unwrap(s.sentenceBefore()) + " " + unwrap(s.sentenceAfter()))
+			sentence := proseOf(s.sentenceBefore() + " " + s.sentenceAfter())
 			return strings.HasPrefix(s.Token, "v") && !vTagServerSubject.MatchString(sentence)
 		},
 	},
@@ -1634,6 +1634,15 @@ func TestContractVersionGuardCatchesAStaleClaim(t *testing.T) {
 			token:    "3.1.0",
 			exempt:   false,
 			whatItIs: "the veto reads the sentence unwrapped too, so \"written against\" across a wrap still vetoes the range after it",
+		},
+		{
+			name:     "a claim after the token split by a wrap",
+			path:     "health.go",
+			line:     "// Probed against server 3.1.0, the release this client is written",
+			next:     "// against.",
+			token:    "3.1.0",
+			exempt:   false,
+			whatItIs: "the veto reads the rest of the sentence unwrapped too, so the probe does not exempt a version the sentence claims",
 		},
 		{
 			name:     "an ellipsis inside a code span",
