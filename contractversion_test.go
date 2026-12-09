@@ -394,9 +394,8 @@ func (s versionSite) followedBy(window int, phrases ...string) bool {
 // contract. On main the two were 3.1.0 and 3.2.0 simultaneously until #84; on
 // this branch #90 moved the contract and left the pin where it was, until #136
 // moved the pin too. A guard that let the pin pass by EQUALITY failed here
-// outright between the two, and breaks whenever one moves without the other. So
-// the pin is matched by ROLE -- the image reference it sits in -- and never by
-// value. TestHarnessPinIsExemptByRoleNotByValue pins
+// outright between the two, and fails whenever the two differ. So the pin is
+// matched by ROLE -- the image reference it sits in -- and never by value. TestHarnessPinIsExemptByRoleNotByValue pins
 // that distinction on a value that is neither.
 var contractVersionExemptions = []contractVersionExemption{
 	{
