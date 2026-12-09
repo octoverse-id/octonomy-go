@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **The readiness documentation no longer overstates the 3.2.2 probe**
+  ([#139](https://github.com/octoverse-id/octonomy-go/issues/139)). Documentation only; no
+  behaviour changes. #134 documented that a 3.2.2 server "answers 503 on the first probe" after its
+  database goes away. The probe checks the database by running `SELECT 1`. It typically answers 503,
+  but a check that hangs can leave the caller with no answer before its deadline, which the SDK
+  reports as `ErrUnreachable`. `Health.Ready` and `docs/api.md` now say so. They also say that a
+  ready answer means only that the database answered: `SELECT 1` reads no table, so a database that
+  was never migrated reports ready too.
+  - **`IsNotReady` and `Health.Ready` no longer say an unreachable server is never a database
+    problem.** A readiness check stuck on its database looks the same as one.
+  - **`CodeNotReady` and the health constants name the not-ready 503 by what it carries**, not by
+    when the server sends it.
+  - **The harness script, `examples/health` and `docs/development.md` no longer describe the probe
+    as opening a cursor**, and they name the first *authenticated* call as the one that fails on an
+    unmigrated database. The harness's `config/settings.py` line references move to the source of
+    3.2.2, the release it boots. The switch example's default case reads "everything else", with
+    examples.
+  - The same corrections were made on the Go 1.13 line first, in
+    [#138](https://github.com/octoverse-id/octonomy-go/pull/138), where review found each of them.
+
 ## [2.0.0] - 2026-12-09
 
 **The modern line's first stable release.** It ships the API surface `v2.0.0-rc.1` froze, unchanged:

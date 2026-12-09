@@ -44,7 +44,8 @@ set -eu
 # unordered query is undefined, not adversarial, so no fixture can force that on
 # every run -- 3.1.0 was verified to fail it). The
 # .github/actions/octonomy-harness composite action carries the same default and
-# must move with it.
+# must move with it, and so must every server file:line this script cites, which
+# are that release's source (#139 moved config/settings.py's to 3.2.2).
 HARNESS_IMAGE="${OCTONOMY_HARNESS_IMAGE:-ghcr.io/octoverse-id/octonomy:3.2.2}"
 POSTGRES_IMAGE="${OCTONOMY_HARNESS_POSTGRES_IMAGE:-postgres:16}"
 
@@ -70,8 +71,8 @@ ENV_FILE="${OCTONOMY_HARNESS_ENV_FILE:-.octonomy-harness.env}"
 # PROBE_TIMEOUT bounds each individual probe. Without it a single request can
 # block forever and the deadline is never re-evaluated -- a server that accepts
 # the TCP connection but never completes the response does exactly that (a
-# wedged gunicorn worker, or a stalled cursor inside /health/ready, which is all
-# that view does). Verified: an unbounded `curl` against such a socket was still
+# wedged gunicorn worker, or a database call stalled inside /health/ready, which
+# is all that view does). Verified: an unbounded `curl` against such a socket was still
 # waiting when killed, while `--max-time` returns exit 28 on schedule. Note the
 # ordinary startup window is NOT this case -- Docker's published port resets the
 # connection until the app binds, so the loop advances normally.
@@ -86,7 +87,7 @@ PROBE_TIMEOUT="${OCTONOMY_HARNESS_PROBE_TIMEOUT:-5}"
 # also writes an audit row and an outbox event.
 REQUEST_TIMEOUT="${OCTONOMY_HARNESS_REQUEST_TIMEOUT:-30}"
 
-# Real values, not placeholders. config/settings.py:49 and :352 refuse to boot
+# Real values, not placeholders. config/settings.py:62 and :528 refuse to boot
 # when DJANGO_DEBUG=false (the image default) and either the secret key or the
 # token pepper is empty or still the documented local-dev default.
 #
@@ -275,15 +276,16 @@ wait_for_ready() {
 
 # --- The assertion that makes the harness worth having -------------------------
 
-# /health/ready only opens a database cursor (octonomy/core/views.py:22) -- it
-# reports ready on an EMPTY, unmigrated database. It is a liveness gate, not a
+# /health/ready only checks that the database answers -- it runs SELECT 1, which
+# reads no table (octonomy/core/views.py, ready) -- so it reports ready on an
+# EMPTY, unmigrated database. It is a liveness gate, not a
 # proof the environment works. So prove it: perform the single most
 # failure-prone operation the SDK suites depend on and require a real 201.
 #
 # Two ways this silently degrades if the harness is wrong:
 #
 #   1. OCTONOMY_NAMESPACE_WRITE_ENABLED defaults to "false"
-#      (config/settings.py:393) and is parsed strictly. Without it every
+#      (config/settings.py:569) and is parsed strictly. Without it every
 #      namespaced write returns 403 namespaced_writes_disabled -- and a test
 #      suite that only asserts "no transport error" passes vacuously while
 #      testing nothing about the namespace axis.
@@ -435,9 +437,11 @@ cmd_up() {
 
     # The image entrypoint runs `manage.py check` but NOT `migrate`
     # (docker-entrypoint.sh, and the Dockerfile says so explicitly: migrations
-    # are a deploy step). Without this the app boots, /health/ready returns 200
-    # because a cursor opens fine, and the first API call dies on a missing
-    # relation.
+    # are a deploy step). Without this the token mint below fails first, since
+    # it writes a table; but an image started on an unmigrated database boots,
+    # /health/ready returns 200 because its SELECT 1 reads no table, and the
+    # first authenticated API call dies on a missing relation -- readiness
+    # cannot catch this.
     log "applying migrations"
     oneshot python manage.py migrate --noinput >/dev/null || fail "migrations failed"
 

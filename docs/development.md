@@ -315,8 +315,8 @@ side. See the header of [`scripts/octonomy-harness.sh`](../scripts/octonomy-harn
 harness does that a naive bootstrap does not:
 
 - **Migrations.** The image entrypoint runs `manage.py check`, never `migrate`. Without an explicit
-  migrate step the server boots and `/health/ready` returns 200 — that probe only opens a database
-  cursor — and the first real API call dies on a missing relation.
+  migrate step the server boots and `/health/ready` returns 200 — that probe runs `SELECT 1`, which
+  reads no table — and the first authenticated API call dies on a missing relation.
 - **`OCTONOMY_NAMESPACE_WRITE_ENABLED=true`.** It defaults to `false` on the server and is parsed
   strictly. Left off, every namespaced write returns `403 namespaced_writes_disabled`, and a suite
   that only checks for transport errors passes while testing nothing about the namespace axis.

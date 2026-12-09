@@ -47,8 +47,8 @@ const CodeUnexpectedStatus = "unexpected_status"
 
 // CodeNotReady is the code carried by an *APIError from a HEALTH PROBE that the
 // server answered with a non-2xx AND its own {"status": ...} body: reachable,
-// up, and reporting that it cannot serve. /health/ready answers
-// 503 {"status": "unavailable"} when its database connection will not open.
+// up, and reporting that it cannot serve. /health/ready's own not-ready answer
+// is 503 {"status": "unavailable"}.
 //
 // THIS IS NOT THE STATUS-TO-CODE MAPPING CodeUnexpectedStatus EXISTS TO FORBID.
 // That rule bans INFERRING a semantic code from an HTTP status this SDK did not
@@ -230,8 +230,9 @@ func IsAmbiguousResolution(err error) bool { return hasCode(err, CodeAmbiguousRe
 // It is one half of a distinction health callers need and this SDK never
 // collapses. The other half is an UNREACHABLE server, which produces no
 // *APIError at all and matches errors.Is(err, ErrUnreachable). Not ready means
-// back off and re-probe; unreachable means the process, the URL, or the network
-// is the problem, and no amount of waiting on the database will fix it.
+// back off and re-probe; unreachable usually means the process, the URL, or the
+// network is the problem, though a readiness check stuck on its database can
+// look the same from here.
 //
 // It reports false for a 503 that did NOT come from the probe -- an HTML error
 // page from a gateway is IsUnexpectedStatus -- so a true here is the
