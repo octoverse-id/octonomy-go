@@ -393,10 +393,10 @@ func (s versionSite) followedBy(window int, phrases ...string) bool {
 // container the smoke test runs against is pinned independently of the vendored
 // contract. On main the two were 3.1.0 and 3.2.0 simultaneously until #84; on
 // this branch #90 moved the contract and left the pin where it was, until #136
-// moved the pin too. A guard that let the pin pass by EQUALITY would have failed
-// here outright between the two, and now that they agree it would look correct
-// and break the next time one moves without the other. So the pin is matched by
-// ROLE -- the image reference it sits in -- and never by value. TestHarnessPinIsExemptByRoleNotByValue pins
+// moved the pin too. A guard that let the pin pass by EQUALITY failed here
+// outright between the two, and breaks whenever one moves without the other. So
+// the pin is matched by ROLE -- the image reference it sits in -- and never by
+// value. TestHarnessPinIsExemptByRoleNotByValue pins
 // that distinction on a value that is neither.
 var contractVersionExemptions = []contractVersionExemption{
 	{
@@ -1018,9 +1018,9 @@ func TestEveryContractVersionExemptionHasAReason(t *testing.T) {
 // that is deliberately independent of the vendored contract. A by-value
 // implementation -- "a pin equal to the marker passes" -- failed on this
 // branch's real tree from #90, which moved the contract and not the pin, until
-// #136 moved the pin too; and on a tree where the two agree, as they do since,
-// it is indistinguishable from a by-role one. So the distinction is pinned on a
-// synthetic value that is neither.
+// #136 moved the pin too. Whether the real tree tells the two implementations
+// apart depends on what else it happens to hold, so the distinction is pinned on
+// a synthetic value that is neither.
 func TestHarnessPinIsExemptByRoleNotByValue(t *testing.T) {
 	const pinned = "9.9.9" // deliberately not the marker, and not any real release
 
