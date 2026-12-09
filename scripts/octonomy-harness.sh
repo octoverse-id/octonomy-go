@@ -29,8 +29,14 @@ set -eu
 # Pinned to an exact release, never a moving tag. `:latest` and `:edge` both
 # exist in this registry and both would make a green run unreproducible.
 # For a fully immutable pin, set this to the digest:
-#   ghcr.io/octoverse-id/octonomy@sha256:58cd50931e5014320d3aef716ddb8dc79cc1a1101159c97d19a16b00b010bac2
-HARNESS_IMAGE="${OCTONOMY_HARNESS_IMAGE:-ghcr.io/octoverse-id/octonomy:3.1.0}"
+#   ghcr.io/octoverse-id/octonomy@sha256:9ccf69eb81d085a2932b320d5c04305a32f46ae23ca4b67a430639b806a13187
+#
+# The pin is the release the vendored contracts name (#136), so both suites
+# exercise the server this line says it is written against. It used to trail
+# them: #30 pinned the image, and #90 refreshed the specs without moving it.
+# The .github/actions/octonomy-harness composite action carries the same
+# default and must move with it.
+HARNESS_IMAGE="${OCTONOMY_HARNESS_IMAGE:-ghcr.io/octoverse-id/octonomy:3.2.2}"
 POSTGRES_IMAGE="${OCTONOMY_HARNESS_POSTGRES_IMAGE:-postgres:16}"
 
 PREFIX="${OCTONOMY_HARNESS_PREFIX:-octonomy-harness}"

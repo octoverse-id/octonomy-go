@@ -3,7 +3,7 @@
 //
 // Octonomy is a multi-tenant, multi-application REST service for vocabularies,
 // tags, aliases, and tag assignments. This SDK speaks both REST surfaces of
-// server release 3.2.1: /api/v1 by default, and /api/v2 -- which adds the
+// server release 3.2.2: /api/v1 by default, and /api/v2 -- which adds the
 // namespace axis -- when Config.APIVersion is APIV2. The bundled
 // docs/openapi.yaml and docs/openapi-v2.yaml are the contracts this client is
 // written against.

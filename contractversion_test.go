@@ -372,7 +372,7 @@ func containsAny(line string, phrases ...string) bool {
 // exempting a version far along it; the sentence keeps a neighbouring one from
 // lending it a word.
 func (s versionSite) precededBy(window int, phrases ...string) bool {
-	b := s.sentenceBefore()
+	b := unwrap(s.sentenceBefore())
 	return containsAny(b[maxInt(len(b)-window, 0):], phrases...)
 }
 
@@ -381,9 +381,27 @@ func (s versionSite) precededBy(window int, phrases ...string) bool {
 // "before 3.2.1" and "3.2.1 and newer" are the same category read from opposite
 // ends.
 func (s versionSite) followedBy(window int, phrases ...string) bool {
-	a := s.sentenceAfter()
+	a := unwrap(s.sentenceAfter())
 	return containsAny(a[:minInt(window, len(a))], phrases...)
 }
+
+// unwrap reads each line break in text, with the comment or blockquote markers
+// that open the next line, as the one space it stands for. A phrase is matched
+// as words, and a wrap is a space between two of them: "a server older\n// than
+// 3.2.1" is "older than" in a Go comment, and so is "older\n> than" in a quote.
+// Until #136 a phrase that wrapped matched nothing, and pagination.go's range
+// caveat had passed only because its version equalled the marker -- main found
+// the same blind spot in its copy (#134).
+//
+// It runs AFTER the sentence is cut, never before. The cut needs the line
+// breaks: a list item or a table row starts a new statement only at the start
+// of a line, so unwrapping first would let one item's "probed" exempt the next
+// item's version.
+func unwrap(text string) string {
+	return wrapBreak.ReplaceAllString(text, " ")
+}
+
+var wrapBreak = regexp.MustCompile(`[ \t]*\n[ \t]*((//+|#+|>+)[ \t]*)*`)
 
 // contractVersionExemptions is the registry. Order does not matter for the
 // verdict; the first match wins and its name is reported when a test asks why a
@@ -465,8 +483,13 @@ var contractVersionExemptions = []contractVersionExemption{
 			// shipped as 3.1.0"), " contract," -- and "sat on" / "sit on" lost
 			// their sites once "contract" became a claim word, since every
 			// sentence using them was about the contract.
+			//
+			// "fixed" is the same shape with the other verb a release takes
+			// (#136): "Server 3.2.1 fixed it" in pagination.go records the
+			// tags ORDER BY. It is held as tightly as "added" -- "Server"
+			// immediately before, the verb immediately after.
 			return strings.HasSuffix(strings.ToLower(s.Line[:s.Idx]), "server ") &&
-				strings.HasPrefix(s.after(), " added ")
+				(strings.HasPrefix(s.after(), " added ") || strings.HasPrefix(s.after(), " fixed "))
 		},
 	},
 	{
@@ -1535,6 +1558,62 @@ func TestContractVersionGuardCatchesAStaleClaim(t *testing.T) {
 			exempt:   true,
 			whatItIs: "the guard's fixtures name this module's versions, never a contract",
 		},
+		// #136: a phrase that wraps is still the phrase. Each of these passed
+		// only while its version equalled the marker, and pagination.go's is
+		// the real site.
+		{
+			name:     "a range phrase split by a Go comment wrap",
+			path:     "pagination.go",
+			prev:     "// unchanged. Where it is not, and on a server older",
+			line:     "// than 3.2.1 the tags list even with nothing written, an offset may move.",
+			token:    "3.2.1",
+			exempt:   true,
+			whatItIs: "\"older than\", with \"//\" between the two words",
+		},
+		{
+			name:     "a range phrase split by a Markdown wrap",
+			path:     "README.md",
+			prev:     "The tags list repeated rows on servers older",
+			line:     "than 3.2.1, with nothing written.",
+			token:    "3.2.1",
+			exempt:   true,
+			whatItIs: "\"older than\", with a bare line break between the two words",
+		},
+		{
+			name:     "a range phrase split by a blockquote wrap",
+			path:     "README.md",
+			prev:     "> The tags list was unordered on servers older",
+			line:     "> than 3.2.1, with nothing written.",
+			token:    "3.2.1",
+			exempt:   true,
+			whatItIs: "\"older than\", with \">\" between the two words",
+		},
+		{
+			name:     "a range phrase after the token, past a wrap",
+			path:     "README.md",
+			line:     "Paging the tags list is safe against 3.2.1",
+			next:     "and newer servers.",
+			token:    "3.2.1",
+			exempt:   true,
+			whatItIs: "\" and newer\" read from the next line, where it starts without its space",
+		},
+		{
+			name:     "a server release that fixed something",
+			path:     "pagination.go",
+			line:     "// Server 3.2.1 fixed it (upstream octonomy#162): the list now orders by",
+			token:    "3.2.1",
+			exempt:   true,
+			whatItIs: "server-history's one shape, with \"fixed\" beside \"added\"",
+		},
+		{
+			name:     "unwrapping does not join two list items",
+			path:     "docs/api.md",
+			prev:     "- probed against a running 3.1.0 server, the route answers 404",
+			line:     "- the baseline is 3.2.1",
+			token:    "3.2.1",
+			exempt:   false,
+			whatItIs: "the second item is its own statement; unwrapping before the cut would lend it the first item's \"probed\"",
+		},
 	}
 
 	for _, tc := range cases {
@@ -1587,6 +1666,8 @@ func TestEachCategoryIsTightWithoutTheVeto(t *testing.T) {
 			"\"sat on\" is not the one shape"},
 		{"server-history", "", "The baseline 3.1.0 added to this tree is stale.", "3.1.0",
 			"\"added\" needs \"Server\" immediately before the version"},
+		{"server-history", "", "The baseline 3.1.0 fixed in this tree is stale.", "3.1.0",
+			"\"fixed\" needs \"Server\" immediately before the version, as \"added\" does"},
 		{"sdk-version", "", "The specs are vendored at server 1.0.0.", "1.0.0",
 			"never by value: 1.0.0 is this line's first release AND its old contract"},
 		{"go-toolchain-version", "", "Unlike version.go the contract targets 3.1.0.", "3.1.0",

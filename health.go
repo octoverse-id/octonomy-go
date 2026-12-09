@@ -17,9 +17,9 @@ const (
 	healthReadyPath = "/health/ready"
 )
 
-// The two words the server writes into HealthStatus.Status: "ok" on a 200 from
-// either probe, "unavailable" on the 503 /health/ready answers when its database
-// connection will not open.
+// The two words the server writes into HealthStatus.Status, unchanged since
+// 3.1.x: "ok" on a 200 from either probe, "unavailable" on the 503
+// /health/ready answers when it cannot reach its database.
 //
 // They are here for callers that log or compare the word. The SDK does NOT
 // branch on it -- the HTTP status decides ready from not-ready -- so a future
@@ -207,7 +207,16 @@ func (s *HealthService) Live(ctx context.Context) (*HealthStatus, error) {
 }
 
 // Ready reports that the server can serve traffic (GET /health/ready), which
-// means its database connection opens.
+// means it reached its database.
+//
+// HOW PROMPTLY THAT GOES FALSE DEPENDS ON THE SERVER VERSION. Since server 3.2.2
+// the probe runs SELECT 1 on every call, so it answers 503 on the first probe
+// after the database becomes unreachable. Before it the probe only opened a
+// cursor, which on a worker's pooled connection never reaches the database: it
+// could keep answering 200 for up to 60 seconds after the database went away,
+// and a dead connection could escape as a bare 500 -- which this method reports
+// as CodeUnexpectedStatus, the default case below, not IsNotReady (upstream
+// octonomy#177).
 //
 // A SERVER THAT ANSWERS "NOT READY" AND ONE THAT DOES NOT ANSWER AT ALL ARE
 // DIFFERENT FAILURES, and this method keeps them apart:

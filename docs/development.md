@@ -237,7 +237,7 @@ make dev-server-logs   # dump container logs
 make dev-server-down   # tear everything down
 ```
 
-It starts Postgres 16 and the pinned `ghcr.io/octoverse-id/octonomy:3.1.0` image on a private Docker
+It starts Postgres 16 and the pinned `ghcr.io/octoverse-id/octonomy:3.2.2` image on a private Docker
 network, applies migrations, mints three service tokens — a wildcard grant and an exact grant for
 each of two merchant namespaces — waits for `/health/ready`, and then **proves the environment
 actually works** before reporting success. Credentials land in `.octonomy-harness.env`
@@ -292,8 +292,8 @@ side. See the header of [`scripts/octonomy-harness.sh`](../scripts/octonomy-harn
 harness does that a naive bootstrap does not:
 
 - **Migrations.** The image entrypoint runs `manage.py check`, never `migrate`. Without an explicit
-  migrate step the server boots and `/health/ready` returns 200 — that probe only opens a database
-  cursor — and the first real API call dies on a missing relation.
+  migrate step the server boots and `/health/ready` returns 200 — that probe runs `SELECT 1`, which
+  reads no table — and the first real API call dies on a missing relation.
 - **`OCTONOMY_NAMESPACE_WRITE_ENABLED=true`.** It defaults to `false` on the server and is parsed
   strictly. Left off, every namespaced write returns `403 namespaced_writes_disabled`, and a suite
   that only checks for transport errors passes while testing nothing about the namespace axis.
@@ -407,7 +407,7 @@ instead. A signature written inline in a sentence is not read for `any`: put it 
 ## Keeping the contract current
 
 `docs/openapi.yaml` (`/api/v1`) and `docs/openapi-v2.yaml` (`/api/v2`) are vendored from the Octonomy
-server, both at release **3.2.1**. When targeting a new server contract, refresh **both** (the server
+server, both at release **3.2.2**. When targeting a new server contract, refresh **both** (the server
 generates one per `--api-version` with `make openapi`; copy the files here), reconcile any type
 changes, and update:
 

@@ -22,9 +22,12 @@ description: >-
 
 inputs:
   image:
-    description: Octonomy image to boot. Must be an exact version or a digest, never a moving tag.
+    description: >-
+      Octonomy image to boot. Must be an exact version or a digest, never a moving tag.
+      The default is the release the vendored contracts name. Keep it in step with the
+      default in scripts/octonomy-harness.sh.
     required: false
-    default: "ghcr.io/octoverse-id/octonomy:3.1.0"
+    default: "ghcr.io/octoverse-id/octonomy:3.2.2"
   port:
     description: Host port to publish the server on.
     required: false

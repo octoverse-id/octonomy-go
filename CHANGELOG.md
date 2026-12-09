@@ -38,6 +38,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     edit the file here, and `docs/compat-test-disposition.md` gains a section for test files ported
     from a `main` commit after 5e40964, with this binding's row.
 
+### Changed
+- **The vendored contracts track server 3.2.2**
+  ([#136](https://github.com/octoverse-id/octonomy-go/issues/136)), as `main`'s do since
+  [#134](https://github.com/octoverse-id/octonomy-go/issues/134). 3.2.2 is a security patch, and its
+  specs differ from the previous refresh in two places only: `info.version`, and a newly documented
+  `503` on `GET /health/ready`, a status that endpoint could already return. **No client change**:
+  this line already reports that `503 {"status": "unavailable"}` as `CodeNotReady`, and
+  `make contract-check` passes with no change to `docs/contract-coverage.yaml`.
+  - **The integration harness boots `ghcr.io/octoverse-id/octonomy:3.2.2`**, in the script and the
+    composite action, so both suites run against the server the contracts name. The pin had trailed
+    them since the line's first harness (#30): #90 refreshed the specs and left it where it was.
+    `docs/compat-test-disposition.md`'s row for `TestIntegration_TagsListPagesInATotalOrder` loses
+    the reason the old image gave. The test stays excluded on epic scope, like the server-behaviour
+    tests beside it.
+  - **`Health.Ready` documents how its answer depends on the server version**, as on `main`. Since
+    3.2.2 the probe runs `SELECT 1` on every call. Before it, the probe could keep answering 200 for
+    up to 60 seconds after the database went away, and a dead pooled connection could escape as a
+    bare 500, which this line reports as `CodeUnexpectedStatus` rather than `IsNotReady` (upstream
+    octonomy#177). `docs/development.md`'s harness notes no longer say the probe only opens a cursor.
+  - **The contract-version prose guard reads a line wrap as a space.** Its phrase matching ran into
+    a wrap's newline and comment marker, so a range caveat split as "older⏎// than" matched nothing;
+    `pagination.go`'s had passed only because its version equalled the marker. The wrap is now read
+    as the space it stands for, after the sentence is cut, so a list item still starts its own
+    statement. `server-history` takes "Server X fixed" beside "Server X added", for
+    `pagination.go`'s account of the tags `ORDER BY`. `main`'s third change for the same refresh,
+    "from server" as a range phrase, is not ported: this guard's tightness test refuses it by name,
+    so the four sites that used it now say "since server". Six regression cases and one tightness
+    case pin the changes.
+  - **`TestRecordedVersionMismatchFails`** reads the marker instead of a literal that broke on every
+    refresh: `main`'s fix, ported (`drift_test.go` is `advisory` in `tools/contractdrift/main.pin`).
+
 ## [1.1.0] - 2026-10-13
 
 **The compat line speaks `/api/v2`.** This release brings the Go 1.13 line to capability parity with

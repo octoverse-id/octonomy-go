@@ -172,7 +172,7 @@ func pageRows(p Page) (rows []interface{}, pagination *Pagination, ok bool) {
 //
 // A keyset cursor -- naming the last row seen instead of counting past it --
 // removes the positional shift, but it is only ever as stable as the key it
-// seeks on, and that varies by endpoint here. Vocabularies, aliases and (from
+// seeks on, and that varies by endpoint here. Vocabularies, aliases and (since
 // server 3.2.1) tags sort on name and slug, both of which a caller can edit
 // mid-walk: rename a row you already passed to something later and it comes
 // round again; rename one ahead of you to something earlier and you never see
@@ -206,7 +206,7 @@ func pageRows(p Page) (rows []interface{}, pagination *Pagination, ok bool) {
 // -- so the row leaves the walked set either way.
 //
 // The sort order is PER ENDPOINT, not one rule. Vocabularies and tag aliases
-// order by (name, slug, id), and so do tags FROM SERVER 3.2.1 (before that they
+// order by (name, slug, id), and so do tags SINCE SERVER 3.2.1 (before that they
 // had no order at all -- see below); audit logs by (created_at DESC, id);
 // assignments and resource tags by (assigned_at DESC, id).
 //

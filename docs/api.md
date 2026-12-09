@@ -3,8 +3,8 @@
 How SDK methods map to Octonomy REST endpoints; this page is the client-side view. The
 authoritative contracts are vendored from the server:
 
-- [`openapi.yaml`](openapi.yaml) — `/api/v1`, server **3.2.1**. The default surface on this line.
-- [`openapi-v2.yaml`](openapi-v2.yaml) — `/api/v2`, server **3.2.1**. Reached when
+- [`openapi.yaml`](openapi.yaml) — `/api/v1`, server **3.2.2**. The default surface on this line.
+- [`openapi-v2.yaml`](openapi-v2.yaml) — `/api/v2`, server **3.2.2**. Reached when
   `Config.APIVersion` is `APIV2`; it publishes the same paths, plus the namespace axis.
 
 [`contract-coverage.yaml`](contract-coverage.yaml) lists every operation the two publish, each naming
