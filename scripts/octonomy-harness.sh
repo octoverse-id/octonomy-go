@@ -445,9 +445,10 @@ cmd_up() {
 
     # The image entrypoint runs `manage.py check` but NOT `migrate`
     # (docker-entrypoint.sh, and the Dockerfile says so explicitly: migrations
-    # are a deploy step). Without this the app boots, /health/ready returns 200
-    # because its SELECT 1 reads no table, and the first API call dies on a
-    # missing relation.
+    # are a deploy step). Without this the token mint below fails first, since
+    # it writes a table; but an image started on an unmigrated database boots,
+    # /health/ready returns 200 because its SELECT 1 reads no table, and the
+    # first API call dies on a missing relation -- readiness cannot catch this.
     log "applying migrations"
     oneshot python manage.py migrate --noinput >/dev/null || fail "migrations failed"
 
