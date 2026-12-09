@@ -75,6 +75,8 @@ methods need `tags:read`; mutating methods need `tags:write`.
 | `Health.Live` | GET | `/health/live` (outside `/api/<version>`) |
 | `Health.Ready` | GET | `/health/ready` (outside `/api/<version>`) |
 
+How promptly `Ready` goes false depends on the server version; `Health.Ready`'s doc comment says how.
+
 ### List parameters
 
 `TagListParams` exposes the full server filter set: `application_id`, `include_shared`, `is_active`,
