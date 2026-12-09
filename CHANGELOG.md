@@ -58,28 +58,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     pooled connection could escape as a bare 500, which this line reports as `CodeUnexpectedStatus`
     rather than `IsNotReady` (upstream octonomy#177). It also says what a ready answer does not
     establish, a migrated schema, and what a hanging query looks like: `ErrUnreachable` when no
-    response arrives before the caller's deadline, and `CodeUnexpectedStatus` when a gateway gives up
-    first and answers for it. The harness script, `examples/health`, `errors.go` and
+    response arrives before the caller's deadline, and the gateway's own `*APIError` when one gives
+    up first and answers for it. The harness script, `examples/health`, `errors.go` and
     `docs/development.md` no longer say the probe only opens a cursor, and the health constants say
     where each word reaches a caller.
-  - **The contract-version prose guard misjudged where a statement ends, in three ways, each found
-    by moving the marker or by review**, and each is pinned by a regression case.
-    - **A phrase split by a line wrap matched nothing.** "older⏎// than" was two words with a
-      newline and a comment marker between them, and `pagination.go`'s range caveat had passed only
-      because its version equalled the marker. The phrase matchers and the claim veto now read a wrap
-      as the space it stands for, carriage return included, and only after the sentence is cut, so a
-      list item still starts its own statement.
-    - **A sentence ending inside bold ran into the next one.** "**Probed against a running
-      server.**" and the sentence after it read as one, so the probe exempted a version the next
-      sentence claimed. A stop followed by `**`, `__`, `)` or `]` now ends the sentence. An
-      ellipsis does not, and a stop inside a code span does not either.
-    - **A YAML block scalar ran into the keys around it.** Scalar and keys were lines of one kind,
-      so one paragraph, and once a wrap read as a space the next key's words could exempt the
-      scalar's claim. Each block scalar, with the key that opens it, is now a statement of its own.
-  - **`server-history` takes "Server X fixed" beside "Server X added"**, for `pagination.go`'s
-    account of the tags `ORDER BY`. `main`'s guard at e93efec also accepts "from server" as a range
-    phrase; the four sites here that would rely on it are reworded to "since server" instead, because
-    this guard's tightness test refuses "from server" by name.
+  - **The contract-version prose guard is not changed; the sentences are.** `main`'s refresh, at
+    e93efec, taught its guard to read a phrase across a line wrap and to take "from server" as a range
+    phrase. Neither is ported. Porting the first took three review rounds here, and each one found a
+    stale claim this guard reports that the port let through: a phrase completed by an unrelated
+    clause on the next line, a sentence end the cut missed, a YAML key lending its words to a scalar.
+    A guard that fails a correct sentence does so visibly, with a line number; one that passes a stale
+    claim does so in silence. So the sentences that passed only while their version equalled the
+    marker are rewritten instead: `pagination.go`'s wrapped caveat is reflowed, "from server X"
+    reads "since server X", and the tags ordering's "Server X fixed it" reads "Server X added the
+    order it lacked", a shape the guard already knew. A regression case pins that a wrapped phrase is still
+    reported, so a later port of `main`'s reading is a decision rather than a drift.
   - **`TestRecordedVersionMismatchFails`** reads the marker instead of a literal that broke on every
     refresh: `main`'s fix, ported (`drift_test.go` is `advisory` in `tools/contractdrift/main.pin`).
 

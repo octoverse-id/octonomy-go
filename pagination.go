@@ -160,10 +160,10 @@ func pageRows(p Page) (rows []interface{}, pagination *Pagination, ok bool) {
 // AN OFFSET IS A POSITION, NOT AN IDENTITY, so what a resume does with it is
 // conditional on the drift below. Where the collection is totally ordered and
 // unchanged, resuming re-delivers the item that failed rather than stepping
-// over it. Where it is not -- anything written since, and on a server older
-// than 3.2.1 the tags list even with nothing written -- that offset may address
-// a different row, so a resume MAY retry the failed item and may just as well
-// skip it.
+// over it. Where it is not -- anything written since, and on a server
+// older than 3.2.1 the tags list even with nothing written -- that offset may
+// address a different row, so a resume MAY retry the failed item and may just
+// as well skip it.
 //
 // Neither at-least-once nor at-most-once is on offer, and a stable ORDER BY
 // would not buy them either: a row inserted or removed BEFORE the offset shifts
@@ -234,15 +234,16 @@ func pageRows(p Page) (rows []interface{}, pagination *Pagination, ok bool) {
 // out of one hash-aggregate plan; nothing promised that, and an ANALYZE, growth
 // past work_mem or a planner version change was enough to alter it.
 //
-// Server 3.2.1 fixed it (upstream octonomy#162): the list now orders by
-// (name, slug, id), and the id tiebreaker is what makes the chain total, since
-// name and slug are both non-unique. Verified against a running 3.2.1 server by
-// the same method that established the original claim -- queryset.ordered now
-// reports true, the emitted SQL ends at ORDER BY "tags"."name" ASC,
-// "tags"."slug" ASC, "tags"."id" ASC, and both /api/v1 and /api/v2 answer from
-// the one fixed view. main's TestIntegration_TagsListPagesInATotalOrder, at
-// 5e40964, walks it one row per page against the pinned harness and pins the
-// result; that test is not ported to this line (docs/compat-test-disposition.md).
+// Server 3.2.1 added the order it lacked (upstream octonomy#162): the list
+// orders by (name, slug, id), and the id tiebreaker is what makes the chain
+// total, since name and slug are both non-unique. Verified against a running
+// 3.2.1 server by the same method that established the original claim --
+// queryset.ordered now reports true, the emitted SQL ends at ORDER BY
+// "tags"."name" ASC, "tags"."slug" ASC, "tags"."id" ASC, and both /api/v1 and
+// /api/v2 answer from the one fixed view. main's
+// TestIntegration_TagsListPagesInATotalOrder, at 5e40964, walks it one row per
+// page against the pinned harness and pins the result; that test is not ported
+// to this line (docs/compat-test-disposition.md).
 //
 // So AGAINST 3.2.1 AND NEWER the tags list is exactly as safe to walk as
 // vocabularies and aliases, and no safer: ordering makes a FIXED result set

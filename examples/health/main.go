@@ -37,8 +37,9 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	// Live says the process is up. Ready says it reached its database -- not
-	// that the schema is migrated -- so it is the one a load balancer should ask.
+	// Live says the process is up. Ready says it can serve -- on server 3.2.2
+	// and later, that it reached its database on this call, though not that the
+	// schema is migrated -- so it is the one a load balancer should ask.
 	live, err := probe.Health.Live(ctx)
 	if err != nil {
 		log.Fatalf("live: %v", err)

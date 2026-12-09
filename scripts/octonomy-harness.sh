@@ -35,7 +35,8 @@ set -eu
 # exercise the server this line says it is written against. It trailed them
 # from #90, which refreshed the specs without moving it, until #136.
 # The .github/actions/octonomy-harness composite action carries the same
-# default and must move with it.
+# default and must move with it, and so must every server file:line this script
+# cites, which are that release's source (#136 moved config/settings.py's).
 HARNESS_IMAGE="${OCTONOMY_HARNESS_IMAGE:-ghcr.io/octoverse-id/octonomy:3.2.2}"
 POSTGRES_IMAGE="${OCTONOMY_HARNESS_POSTGRES_IMAGE:-postgres:16}"
 
@@ -77,7 +78,7 @@ PROBE_TIMEOUT="${OCTONOMY_HARNESS_PROBE_TIMEOUT:-5}"
 # also writes an audit row and an outbox event.
 REQUEST_TIMEOUT="${OCTONOMY_HARNESS_REQUEST_TIMEOUT:-30}"
 
-# Real values, not placeholders. config/settings.py:49 and :352 refuse to boot
+# Real values, not placeholders. config/settings.py:62 and :528 refuse to boot
 # when DJANGO_DEBUG=false (the image default) and either the secret key or the
 # token pepper is empty or still the documented local-dev default.
 #
@@ -280,7 +281,7 @@ wait_for_ready() {
 # Two ways this silently degrades if the harness is wrong:
 #
 #   1. OCTONOMY_NAMESPACE_WRITE_ENABLED defaults to "false"
-#      (config/settings.py:393) and is parsed strictly. Without it every
+#      (config/settings.py:569) and is parsed strictly. Without it every
 #      namespaced write returns 403 namespaced_writes_disabled -- and a test
 #      suite that only asserts "no transport error" passes vacuously while
 #      testing nothing about the namespace axis.

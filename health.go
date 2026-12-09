@@ -208,9 +208,10 @@ func (s *HealthService) Live(ctx context.Context) (*HealthStatus, error) {
 	return s.probe(ctx, healthLivePath)
 }
 
-// Ready reports that the server can serve traffic (GET /health/ready), which
-// means it reached its database -- and no more: the query reads no table, so a
-// server whose database has never been migrated reports ready too.
+// Ready reports that the server can serve traffic (GET /health/ready). On
+// server 3.2.2 and later that means it reached its database on this call, and no
+// more: the query reads no table, so a server whose database has never been
+// migrated reports ready too. On an older server it means less, as below.
 //
 // HOW PROMPTLY THAT GOES FALSE DEPENDS ON THE SERVER VERSION. Since server 3.2.2
 // the probe runs SELECT 1 on every call, so the first probe after the database
@@ -240,12 +241,14 @@ func (s *HealthService) Live(ctx context.Context) (*HealthStatus, error) {
 //	}
 //
 // Collapsing the first two into one error would hide the distinction an operator
-// most needs: a 503 means the application answered and its database did not, so
-// wait and re-probe, while no response at all means nothing answered in time --
-// the process, the network path to it, or, since the probe queries the database
-// on every call, a database that hangs instead of refusing. A gateway that gives
-// up on a hanging probe first answers for it, and that answer is the default
-// case: a 504 is CodeUnexpectedStatus.
+// most needs: IsNotReady means the application answered, with its own status
+// body, and its database did not, so wait and re-probe; no response at all means
+// nothing answered in time -- the process, the network path to it, or, since the
+// probe queries the database on every call, a database that hangs instead of
+// refusing. A gateway that gives up on a hanging probe first answers for it, and
+// that answer takes the default case, as any status without the health view's
+// body does: an *APIError, CodeUnexpectedStatus unless the gateway sent an
+// Octonomy error envelope.
 func (s *HealthService) Ready(ctx context.Context) (*HealthStatus, error) {
 	return s.probe(ctx, healthReadyPath)
 }
