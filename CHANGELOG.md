@@ -53,16 +53,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     the reason the old image gave. The test stays excluded on epic scope, like the server-behaviour
     tests beside it.
   - **The readiness probe is described as the server now runs it.** Since 3.2.2 it checks the
-    database on every call, opening a cursor and running `SELECT 1`, and answers 503 if either fails.
-    `Health.Ready` documents what that means for a caller, as `main`'s did in #134: before 3.2.2
-    the probe could keep answering 200 for up to 60 seconds after the database went away, and a dead
-    pooled connection could escape as a bare 500, which this line reports as `CodeUnexpectedStatus`
-    rather than `IsNotReady` (upstream octonomy#177). It also says what a ready answer does not
-    establish, a migrated schema, and what a hanging query looks like: `ErrUnreachable` when no
-    response arrives before the caller's deadline, and the gateway's own `*APIError` when one gives
-    up first and answers for it. The harness script, `examples/health`, `errors.go` and
-    `docs/development.md` no longer say the probe only opens a cursor, and the health constants say
-    where each word reaches a caller.
+    database on every call by running `SELECT 1`. `Health.Ready` documents what that means for a
+    caller, as `main`'s did in #134: before 3.2.2 the probe could keep answering 200 for up to 60
+    seconds after the database went away, and a dead pooled connection could escape as a bare 500,
+    which this line reports as `CodeUnexpectedStatus` rather than `IsNotReady` (upstream
+    octonomy#177). It also says that a ready answer does not establish a migrated schema, and that a
+    check which hangs can reach the caller as `ErrUnreachable`; `IsNotReady` no longer says an
+    unreachable server is never a database problem. The harness script, `examples/health`,
+    `errors.go` and `docs/development.md` no longer say the probe only opens a cursor, and the health
+    constants say where each word reaches a caller.
   - **The contract-version prose guard is not changed; the sentences are.** `main`'s refresh, at
     e93efec, taught its guard to read a phrase across a line wrap, and that guard's range category
     already took "from server", which this one refuses by name. Neither is ported. Porting the wrap

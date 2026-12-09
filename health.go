@@ -214,16 +214,15 @@ func (s *HealthService) Live(ctx context.Context) (*HealthStatus, error) {
 // migrated reports ready too. On an older server it means less, as below.
 //
 // HOW PROMPTLY THAT GOES FALSE DEPENDS ON THE SERVER VERSION. Since server 3.2.2
-// the probe checks the database on every call -- it opens a cursor and runs
-// SELECT 1, and answers 503 if either fails -- so the first probe after the
-// database becomes unreachable stops answering 200: a 503 when the check fails,
-// or no answer within the caller's deadline when it hangs, which this method
-// reports as ErrUnreachable. Before it the probe only opened a cursor, which on a
-// worker's pooled connection never reaches the database: it could keep
-// answering 200 for up to 60 seconds after the database went away, and a dead
-// connection could escape as a bare 500 -- which this method reports as
-// CodeUnexpectedStatus, the default case below, not IsNotReady (upstream
-// octonomy#177).
+// the probe checks the database on every call by running SELECT 1, so once the
+// database is gone a probe no longer answers 200 off a stale pooled connection.
+// Typically it answers 503; a check that hangs instead can leave the caller with
+// no answer before its deadline, which this method reports as ErrUnreachable.
+// Before it the probe only opened a cursor, which on a worker's pooled
+// connection never reaches the database: it could keep answering 200 for up to
+// 60 seconds after the database went away, and a dead connection could escape
+// as a bare 500 -- which this method reports as CodeUnexpectedStatus, the
+// default case below, not IsNotReady (upstream octonomy#177).
 //
 // A SERVER THAT ANSWERS "NOT READY" AND ONE THAT DOES NOT ANSWER AT ALL ARE
 // DIFFERENT FAILURES, and this method keeps them apart:
@@ -237,19 +236,13 @@ func (s *HealthService) Live(ctx context.Context) (*HealthStatus, error) {
 //	case errors.Is(err, octonomy.ErrUnreachable):
 //		// no response at all -- wrong URL, process gone, or the deadline passed
 //	default:
-//		// anything else: a non-2xx without a status body -- a proxy, a
-//		// gateway, the bare 500 above -- or a 2xx whose body is not a status
+//		// everything else -- a gateway's error page, say, or the bare 500 above
 //	}
 //
 // Collapsing the first two into one error would hide the distinction an operator
-// most needs. IsNotReady means a non-2xx response carried a body in the health
-// view's {"status": ...} shape, which the view sends when its database check
-// fails: wait and re-probe. No response at all means nothing answered in time --
-// the process, the network path to it, or, since the probe checks the database
-// on every call, a database that hangs instead of refusing. A gateway that gives
-// up on a hanging probe first answers for it, and the shape of its body picks the
-// branch, as for any response: a status body is IsNotReady, any other non-2xx
-// body the default case. Neither branch can say who wrote the body.
+// most needs: a not-ready answer means "wait", while no response at all usually
+// means "look at the process or the network" -- though a readiness check stuck on
+// its database can look the same.
 func (s *HealthService) Ready(ctx context.Context) (*HealthStatus, error) {
 	return s.probe(ctx, healthReadyPath)
 }

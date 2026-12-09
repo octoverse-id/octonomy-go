@@ -230,15 +230,13 @@ func IsAmbiguousResolution(err error) bool { return hasCode(err, CodeAmbiguousRe
 // It is one half of a distinction health callers need and this SDK never
 // collapses. The other half is an UNREACHABLE server, which produces no
 // *APIError at all and matches errors.Is(err, ErrUnreachable). Not ready means
-// back off and re-probe. Unreachable means no response arrived in time: the
-// process, the URL or the network, or -- on server 3.2.2 and later, whose probe
-// checks the database on every call -- a check that hangs on its database, which
-// a later probe can get past once the database answers.
+// back off and re-probe; unreachable usually means the process, the URL, or the
+// network is the problem, though a readiness check stuck on its database can
+// look the same from here.
 //
-// It reports false for a 503 whose body is not in the health view's shape -- an
-// HTML error page from a gateway is IsUnexpectedStatus. It cannot say who wrote
-// a body that is: a true here is the application's answer unless something in
-// front of it answers in the same {"status": ...} shape.
+// It reports false for a 503 that did NOT come from the probe -- an HTML error
+// page from a gateway is IsUnexpectedStatus -- so a true here is the
+// application's own answer.
 func IsNotReady(err error) bool { return hasCode(err, CodeNotReady) }
 
 // IsUnexpectedStatus reports whether err is a non-2xx response that carried no
