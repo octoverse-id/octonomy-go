@@ -62,7 +62,7 @@ Health.Live / Ready ──▶ doUnversioned ──▶ net/http ──▶ Octonom
 ## Conventions that keep it faithful
 
 - **Contract reference:** `docs/openapi.yaml` (`/api/v1`) and `docs/openapi-v2.yaml` (`/api/v2`) are
-  vendored from the server, both at release 3.2.1. This tree's types mirror the **v2** schemas, the
+  vendored from the server, both at release 3.2.2. This tree's types mirror the **v2** schemas, the
   superset: v1's carry no namespace fields, so `NamespaceType` / `NamespaceID` decode to nil on a v1
   response. The deliberate
   divergences are both response envelopes: the generated specs show a bare array for lists and a bare

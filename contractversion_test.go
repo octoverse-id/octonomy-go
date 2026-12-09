@@ -392,11 +392,10 @@ func (s versionSite) followedBy(window int, phrases ...string) bool {
 // THE HARNESS PIN IS A CATEGORY OF ITS OWN, AND THAT IS LOAD-BEARING. The
 // container the smoke test runs against is pinned independently of the vendored
 // contract. On main the two were 3.1.0 and 3.2.0 simultaneously until #84; on
-// this branch #90 moved the contract and left the pin where it was. A guard that
-// let the pin pass by EQUALITY would fail here outright, and on a branch where
-// the two happen to agree it would look correct and break the next time one
-// moved without the other. So the pin is matched by ROLE -- the image reference
-// it sits in -- and never by value. TestHarnessPinIsExemptByRoleNotByValue pins
+// this branch #90 moved the contract and left the pin where it was, until #136
+// moved the pin too. A guard that let the pin pass by EQUALITY failed here
+// outright between the two, and fails whenever the two differ. So the pin is
+// matched by ROLE -- the image reference it sits in -- and never by value. TestHarnessPinIsExemptByRoleNotByValue pins
 // that distinction on a value that is neither.
 var contractVersionExemptions = []contractVersionExemption{
 	{
@@ -1016,10 +1015,11 @@ func TestEveryContractVersionExemptionHasAReason(t *testing.T) {
 //
 // scripts/octonomy-harness.sh and the composite action pin a container floor
 // that is deliberately independent of the vendored contract. A by-value
-// implementation -- "a pin equal to the marker passes" -- would fail on this
-// branch's real tree, since #90 moved the contract and not the pin; but on a
-// tree where the two happen to agree it is indistinguishable from a by-role one.
-// So the distinction is pinned on a synthetic value that is neither.
+// implementation -- "a pin equal to the marker passes" -- failed on this
+// branch's real tree from #90, which moved the contract and not the pin, until
+// #136 moved the pin too. Whether the real tree tells the two implementations
+// apart depends on what else it happens to hold, so the distinction is pinned on
+// a synthetic value that is neither.
 func TestHarnessPinIsExemptByRoleNotByValue(t *testing.T) {
 	const pinned = "9.9.9" // deliberately not the marker, and not any real release
 
@@ -1053,6 +1053,23 @@ func TestContractVersionGuardCatchesAStaleClaim(t *testing.T) {
 		exempt   bool
 		whatItIs string
 	}{
+		{
+			// #136: main's copy reads a wrap as a space, and this one does not,
+			// on purpose. Porting that took three review rounds, and each one
+			// found a stale claim the base reported and the port let through:
+			// a phrase completed by an unrelated clause on the next line, a
+			// cut that missed a sentence end, a YAML key lending its words to
+			// the scalar above it. Not matching across a wrap fails a correct
+			// sentence visibly, with a line number, and the fix is to reflow
+			// it -- the cheap direction for a guard to be wrong in.
+			name:     "a range phrase split by a wrap",
+			path:     "pagination.go",
+			prev:     "// unchanged. Where it is not, and on a server older",
+			line:     "// than 3.2.1 the tags list even with nothing written, an offset may move.",
+			token:    "3.2.1",
+			exempt:   false,
+			whatItIs: "\"older\" and \"than\" on two lines are not the phrase; reflow the sentence so they share one",
+		},
 		{
 			name:     "a copy main.pin marks identical",
 			path:     "tools/contractdrift/coverage.go",

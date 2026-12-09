@@ -38,6 +38,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     edit the file here, and `docs/compat-test-disposition.md` gains a section for test files ported
     from a `main` commit after 5e40964, with this binding's row.
 
+### Changed
+- **The vendored contracts track server 3.2.2**
+  ([#136](https://github.com/octoverse-id/octonomy-go/issues/136)), as `main`'s did in
+  [#134](https://github.com/octoverse-id/octonomy-go/issues/134). 3.2.2 is a security patch, and its
+  specs differ from the previous refresh in two places only: `info.version`, and a newly documented
+  `503` on `GET /health/ready`, a status that endpoint could already return. **No client change**:
+  this line already reports that `503 {"status": "unavailable"}` as `CodeNotReady`, and
+  `make contract-check` passes with no change to `docs/contract-coverage.yaml`.
+  - **The integration harness boots `ghcr.io/octoverse-id/octonomy:3.2.2`**, in the script and the
+    composite action, so both suites run against the server the contracts name. The pin had trailed
+    them since #90, which refreshed the specs and left it where it was.
+    `docs/compat-test-disposition.md`'s row for `TestIntegration_TagsListPagesInATotalOrder` loses
+    the reason the old image gave. The test stays excluded on epic scope, like the server-behaviour
+    tests beside it.
+  - **The readiness probe is described as the server now runs it.** Since 3.2.2 it checks the
+    database on every call by running `SELECT 1`. `Health.Ready` documents what that means for a
+    caller, as `main`'s did in #134: before 3.2.2 the probe could keep answering 200 for up to 60
+    seconds after the database went away, and a dead pooled connection could escape as a bare 500,
+    which this line reports as `CodeUnexpectedStatus` rather than `IsNotReady` (upstream
+    octonomy#177). It also says that a ready answer does not establish a migrated schema, and that a
+    check which hangs can reach the caller as `ErrUnreachable`; `IsNotReady` no longer says an
+    unreachable server is never a database problem. The harness script, `examples/health` and
+    `docs/development.md` no longer describe the probe as opening a cursor; `CodeNotReady` and the
+    health constants name the not-ready 503 by what it carries rather than by when the server sends
+    it, and the constants say where each word reaches a caller.
+  - **The contract-version prose guard is not changed; the sentences are.** `main`'s refresh, at
+    e93efec, taught its guard to read a phrase across a line wrap, and that guard's range category
+    already took "from server", which this one refuses by name. Neither is ported. Porting the wrap
+    reading took three review rounds here, and each one found a
+    stale claim this guard reports that the port let through: a phrase completed by an unrelated
+    clause on the next line, a sentence end the cut missed, a YAML key lending its words to a scalar.
+    A guard that fails a correct sentence does so visibly, with a line number; one that passes a stale
+    claim does so in silence. So the sentences that passed only while their version equalled the
+    marker are rewritten instead: `pagination.go`'s wrapped caveat is reflowed, "from server X"
+    reads "since server X", and the tags ordering's "Server X fixed it" reads "Server X added the
+    order it lacked", a shape the guard already knew. A regression case pins that a wrapped phrase is still
+    reported, so a later port of `main`'s reading is a decision rather than a drift.
+  - **`TestRecordedVersionMismatchFails`** reads the marker instead of a literal that broke on every
+    refresh: `main`'s fix, ported (`drift_test.go` is `advisory` in `tools/contractdrift/main.pin`).
+
 ## [1.1.0] - 2026-10-13
 
 **The compat line speaks `/api/v2`.** This release brings the Go 1.13 line to capability parity with

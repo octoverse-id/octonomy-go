@@ -25,7 +25,7 @@ webhook receiver: that is policy, and a consumer needing one moves to `/v2`.
 Copy `tags.go` and `tags_test.go` as the template, then:
 
 1. Read the matching schema(s) in [`openapi-v2.yaml`](openapi-v2.yaml), the superset of the two
-   vendored specs (both at server 3.2.1): it carries the `namespace_type` / `namespace_id` fields
+   vendored specs (both at server 3.2.2): it carries the `namespace_type` / `namespace_id` fields
    that [`openapi.yaml`](openapi.yaml) omits. The operation needs a row in
    [`contract-coverage.yaml`](contract-coverage.yaml) naming `sdk: <Service>.<Method>`; the contract
    refresh that published it adds the row with an `unimplemented:` reason, which this replaces. It

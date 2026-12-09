@@ -19,9 +19,9 @@ source of truth for how a change maps to a version bump.
 | ------- | ----- | ------- |
 | **Module path** | `module` line in `go.mod` | Which release line you are on. The `/v2` suffix is what makes the two lines *different modules* to Go. |
 | **SDK version** | `Version` in `version.go` + git tag `vX.Y.Z` | Canonical SemVer for the SDK and CHANGELOG. Go modules resolve versions from git tags. |
-| **Targeted server contract** | this document + the vendored `docs/openapi.yaml` / `docs/openapi-v2.yaml` + [`docs/contract-coverage.yaml`](contract-coverage.yaml) | Which Octonomy REST contract the SDK is written against. **Both specs track server `3.2.1`**. This tree's methods reach `/api/v1` by default and `/api/v2` when `Config.APIVersion` is `APIV2`, so both are surfaces they are held to; the models follow `openapi-v2.yaml`, whose schemas are the superset. |
+| **Targeted server contract** | this document + the vendored `docs/openapi.yaml` / `docs/openapi-v2.yaml` + [`docs/contract-coverage.yaml`](contract-coverage.yaml) | Which Octonomy REST contract the SDK is written against. **Both specs track server `3.2.2`**. This tree's methods reach `/api/v1` by default and `/api/v2` when `Config.APIVersion` is `APIV2`, so both are surfaces they are held to; the models follow `openapi-v2.yaml`, whose schemas are the superset. |
 
-<!-- contract-version: 3.2.1 -->
+<!-- contract-version: 3.2.2 -->
 
 > The marker above is the one mechanized statement of the targeted contract. `contractbaseline_test.go`
 > asserts it against `info.version` in both vendored specs and holds `docs/contract-coverage.yaml` to

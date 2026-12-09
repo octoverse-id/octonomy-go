@@ -299,15 +299,15 @@ turns up, one sorting before it never does.
 
 **Offset drift is real and no client can fix it.** The server pages by limit/offset with no cursor,
 so a concurrent create or delete shifts the window and an item can be delivered twice or missed. The
-sort order is per endpoint — vocabularies and aliases by `(name, slug, id)`, and tags too *from
+sort order is per endpoint — vocabularies and aliases by `(name, slug, id)`, and tags too *since
 server 3.2.1* (see below), audit logs and assignments by their timestamp descending.
 
 **`GET /tags` was worse before server 3.2.1: it had no `ORDER BY` at all.** Its `usage_count`
 annotation makes the query a `GROUP BY`, and Django drops `Meta.ordering` from aggregate queries, so
 `Tag.Meta.ordering` was silently dropped. `LIMIT`/`OFFSET` without `ORDER BY` is undefined, so a tags
-walk could repeat or miss rows *with no concurrent writes at all*. [Server
-3.2.1](https://github.com/octoverse-id/octonomy/issues/162) orders the list by `(name, slug, id)` on
-both API surfaces and the hazard is gone with it.
+walk could repeat or miss rows *with no concurrent writes at all*. Since [server
+3.2.1](https://github.com/octoverse-id/octonomy/issues/162) the list is ordered by `(name, slug, id)`
+on both API surfaces, and the hazard is gone with it.
 
 **The caveat is qualified by server version rather than deleted**, deliberately
 ([#49](https://github.com/octoverse-id/octonomy-go/issues/49)): the SDK does no version handshake, so

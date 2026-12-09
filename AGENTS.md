@@ -147,7 +147,7 @@ stays a faithful, ergonomic client.
   compatibility rules.
 - Keep the SDK faithful to the bundled contract references: `docs/openapi.yaml` (`/api/v1`, the
   default surface on this line) and `docs/openapi-v2.yaml` (`/api/v2`, opt-in), both vendored at
-  server **3.2.1**. Read the **v2** spec when porting a resource — v1's schemas omit the
+  server **3.2.2**. Read the **v2** spec when porting a resource — v1's schemas omit the
   `namespace_type` / `namespace_id` fields every model that carries namespace identity needs. Where the live server diverges from the generated spec —
   notably the **two response envelopes** the spec omits: `{data, pagination}` on lists and `{data}`
   on single resources — trust the server's real behavior and document the divergence in a comment.

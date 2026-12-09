@@ -222,7 +222,7 @@ type TagTree struct {
 // # Order
 //
 // Roots, Orphans and every Children slice are in INPUT ORDER, and no sort is
-// applied -- the order you get is the order you passed in. From server 3.2.1 a
+// applied -- the order you get is the order you passed in. Since server 3.2.1 a
 // tags list page arrives in (name, slug, id) order, so that is what a tree
 // built straight from one preserves; before 3.2.1 GET /tags had no ORDER BY at
 // all and the input order was whatever the planner happened to produce (see
