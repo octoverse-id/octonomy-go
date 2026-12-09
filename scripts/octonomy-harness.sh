@@ -32,8 +32,8 @@ set -eu
 #   ghcr.io/octoverse-id/octonomy@sha256:9ccf69eb81d085a2932b320d5c04305a32f46ae23ca4b67a430639b806a13187
 #
 # The pin is the release the vendored contracts name (#136), so both suites
-# exercise the server this line says it is written against. It used to trail
-# them: #30 pinned the image, and #90 refreshed the specs without moving it.
+# exercise the server this line says it is written against. It trailed them
+# from #90, which refreshed the specs without moving it, until #136.
 # The .github/actions/octonomy-harness composite action carries the same
 # default and must move with it.
 HARNESS_IMAGE="${OCTONOMY_HARNESS_IMAGE:-ghcr.io/octoverse-id/octonomy:3.2.2}"
@@ -61,8 +61,8 @@ ENV_FILE="${OCTONOMY_HARNESS_ENV_FILE:-.octonomy-harness.env}"
 # PROBE_TIMEOUT bounds each individual probe. Without it a single request can
 # block forever and the deadline is never re-evaluated -- a server that accepts
 # the TCP connection but never completes the response does exactly that (a
-# wedged gunicorn worker, or a stalled cursor inside /health/ready, which is all
-# that view does). Verified: an unbounded `curl` against such a socket was still
+# wedged gunicorn worker, or a database call stalled inside /health/ready, which
+# is all that view does). Verified: an unbounded `curl` against such a socket was still
 # waiting when killed, while `--max-time` returns exit 28 on schedule. Note the
 # ordinary startup window is NOT this case -- Docker's published port resets the
 # connection until the app binds, so the loop advances normally.
@@ -271,8 +271,9 @@ wait_for_ready() {
 
 # --- The assertion that makes the harness worth having -------------------------
 
-# /health/ready only opens a database cursor (octonomy/core/views.py:22) -- it
-# reports ready on an EMPTY, unmigrated database. It is a liveness gate, not a
+# /health/ready only checks that the database answers -- it runs SELECT 1, which
+# reads no table (octonomy/core/views.py, ready) -- so it reports ready on an
+# EMPTY, unmigrated database. It is a liveness gate, not a
 # proof the environment works. So prove it: perform the single most
 # failure-prone operation the SDK suites depend on and require a real 201.
 #
@@ -444,8 +445,8 @@ cmd_up() {
     # The image entrypoint runs `manage.py check` but NOT `migrate`
     # (docker-entrypoint.sh, and the Dockerfile says so explicitly: migrations
     # are a deploy step). Without this the app boots, /health/ready returns 200
-    # because a cursor opens fine, and the first API call dies on a missing
-    # relation.
+    # because its SELECT 1 reads no table, and the first API call dies on a
+    # missing relation.
     log "applying migrations"
     oneshot python manage.py migrate --noinput >/dev/null || fail "migrations failed"
 

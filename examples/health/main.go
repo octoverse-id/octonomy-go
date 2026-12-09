@@ -37,8 +37,8 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	// Live says the process is up. Ready says it can serve -- it opens a
-	// database cursor, so it is the one a load balancer should ask.
+	// Live says the process is up. Ready says it can serve -- it checks that
+	// the database answers, so it is the one a load balancer should ask.
 	live, err := probe.Health.Live(ctx)
 	if err != nil {
 		log.Fatalf("live: %v", err)

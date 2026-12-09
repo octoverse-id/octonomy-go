@@ -216,12 +216,17 @@ var contractClaim = regexp.MustCompile(`vendor|written against|speaks|at server|
 // row is one statement, and docs/release.md's placeholder table names what a
 // column holds in one cell and gives the version in the next.
 //
+// A stop may be followed by the markers that close what it ends -- "**", "_",
+// "`", ")" or "]" -- before the whitespace: "**Probed against a running
+// server.** CI uses 3.1.0." is two sentences, and until #136 it read as one, so
+// the first one's "probed" exempted the second one's claim.
+//
 // An earlier version also required a capital letter after the stop, to keep
 // "e.g. the" whole. Once abbreviations were handled by name that rule protected
 // nothing -- reverting it failed no test -- and it had a cost: a sentence that
 // starts with a version ("Probed against 3.2.1. 3.1.0 is the baseline") only
 // ended where it should by accident. It is gone.
-var sentenceBreak = regexp.MustCompile(`[.!?](\s+|$)|` +
+var sentenceBreak = regexp.MustCompile(`[.!?][*_)\]` + "`" + `]*(\s+|$)|` +
 	`\n\s*((//|#|>)\s*)*([-*+]|[0-9]+[.)])\s|\n\s*((//|#|>)\s*)*\|`)
 
 // goWord matches "go " as a word, so "requires go >= 1.26.0" is a toolchain but
@@ -397,11 +402,14 @@ func (s versionSite) followedBy(window int, phrases ...string) bool {
 // breaks: a list item or a table row starts a new statement only at the start
 // of a line, so unwrapping first would let one item's "probed" exempt the next
 // item's version.
+//
+// A carriage return before the newline is part of the wrap: a CRLF checkout
+// would otherwise read "older\r than", and pagination.go's caveat fails there.
 func unwrap(text string) string {
 	return wrapBreak.ReplaceAllString(text, " ")
 }
 
-var wrapBreak = regexp.MustCompile(`[ \t]*\n[ \t]*((//+|#+|>+)[ \t]*)*`)
+var wrapBreak = regexp.MustCompile(`[ \t\r]*\n[ \t]*((//+|#+|>+)[ \t]*)*`)
 
 // contractVersionExemptions is the registry. Order does not matter for the
 // verdict; the first match wins and its name is reported when a test asks why a
@@ -865,6 +873,12 @@ var yamlBlockOpener = regexp.MustCompile(`:\s+(&\S+\s+)?[|>][-+0-9]*\s*$`)
 // reason once split that reason's sentence in two. Block-scalar content is every
 // line more indented than the key that opened it, blank lines included.
 //
+// That content is a kind of its own, "yaml-block", and not the "code" of the
+// keys around it. A scalar is one statement and the next key is another, so a
+// paragraph must not run from one into the other: as one kind, "CI runs against
+// server 3.1.0" in a description lent itself the " container" of the key below
+// it once a wrap read as a space (#136).
+//
 // Markdown gets the same treatment for its own structures, which the seventh
 // review showed joining statements: an ATX heading is a line of its own kind, so
 // it never runs into the paragraph under it; a fence delimiter is too; and inside
@@ -897,7 +911,7 @@ func lineKinds(path string, lines []string) []string {
 		indent := len(line) - len(strings.TrimLeft(line, " "))
 		if isYAML && blockKey >= 0 {
 			if strings.TrimSpace(line) == "" || indent > blockKey {
-				kinds[i] = "code"
+				kinds[i] = "yaml-block"
 				continue
 			}
 			blockKey = -1
@@ -1571,6 +1585,23 @@ func TestContractVersionGuardCatchesAStaleClaim(t *testing.T) {
 			whatItIs: "\"older than\", with \"//\" between the two words",
 		},
 		{
+			name:     "a range phrase split by a wrap in a CRLF checkout",
+			path:     "pagination.go",
+			prev:     "// unchanged. Where it is not, and on a server older\r",
+			line:     "// than 3.2.1 the tags list even with nothing written, an offset may move.\r",
+			token:    "3.2.1",
+			exempt:   true,
+			whatItIs: "the carriage return before the newline is part of the wrap",
+		},
+		{
+			name:     "a sentence that ends inside bold",
+			path:     "README.md",
+			line:     "**Tested against a running server.** CI uses 3.2.1.",
+			token:    "3.2.1",
+			exempt:   false,
+			whatItIs: "\".** \" ends the first sentence, so its probe does not reach the second one's version",
+		},
+		{
 			name:     "a range phrase split by a shell comment wrap",
 			path:     "scripts/octonomy-harness.sh",
 			prev:     "# The tags list was unordered on a server older",
@@ -1859,11 +1890,22 @@ func TestContractVersionContextStaysWithinOneKindOfLine(t *testing.T) {
 		"    documented_response: none",
 	}
 	kinds := lineKinds("docs/contract-coverage.yaml", yaml)
-	if kinds[2] != "code" || kinds[1] != "code" {
+	if kinds[2] != "yaml-block" || kinds[1] != "yaml-block" {
 		t.Errorf("block-scalar content must be one kind whatever it starts with, got %v", kinds)
+	}
+	if kinds[3] == kinds[2] {
+		t.Errorf("the key after a block scalar is a statement of its own, not more of the scalar, got %v", kinds)
 	}
 	if got := scanContractVersionsIn("docs/contract-coverage.yaml", strings.Join(yaml, "\n"), "7.7.7"); len(got) != 1 || got[0].Token != "3.1.0" {
 		t.Errorf("the reason's own claim must be read across its '#91' line, got %+v", got)
+	}
+
+	// #136: the key after a scalar must not lend the scalar a word. As one
+	// paragraph, the wrap read as a space and " container" made this a
+	// verification note.
+	next := "description: |-\n  CI runs against server 3.1.0\ncontainer: octonomy-ci"
+	if got := scanContractVersionsIn(".github/ci.yml", next, "7.7.7"); len(got) != 1 || got[0].Token != "3.1.0" {
+		t.Errorf("a block scalar's claim must not borrow the next key's words, got %+v", got)
 	}
 }
 

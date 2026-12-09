@@ -48,24 +48,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `make contract-check` passes with no change to `docs/contract-coverage.yaml`.
   - **The integration harness boots `ghcr.io/octoverse-id/octonomy:3.2.2`**, in the script and the
     composite action, so both suites run against the server the contracts name. The pin had trailed
-    them since the line's first harness (#30): #90 refreshed the specs and left it where it was.
+    them since #90, which refreshed the specs and left it where it was.
     `docs/compat-test-disposition.md`'s row for `TestIntegration_TagsListPagesInATotalOrder` loses
     the reason the old image gave. The test stays excluded on epic scope, like the server-behaviour
     tests beside it.
-  - **`Health.Ready` documents how its answer depends on the server version**, as on `main`. Since
-    3.2.2 the probe runs `SELECT 1` on every call. Before it, the probe could keep answering 200 for
-    up to 60 seconds after the database went away, and a dead pooled connection could escape as a
-    bare 500, which this line reports as `CodeUnexpectedStatus` rather than `IsNotReady` (upstream
-    octonomy#177). `docs/development.md`'s harness notes no longer say the probe only opens a cursor.
-  - **The contract-version prose guard reads a line wrap as a space.** Its phrase matching ran into
-    a wrap's newline and comment marker, so a range caveat split as "older⏎// than" matched nothing;
-    `pagination.go`'s had passed only because its version equalled the marker. The wrap is now read
-    as the space it stands for, after the sentence is cut, so a list item still starts its own
-    statement. `server-history` takes "Server X fixed" beside "Server X added", for
-    `pagination.go`'s account of the tags `ORDER BY`. `main`'s third change for the same refresh,
-    "from server" as a range phrase, is not ported: this guard's tightness test refuses it by name,
-    so the four sites that used it now say "since server". Seven regression cases and one tightness
-    case pin the changes.
+  - **The readiness probe is described as the server now runs it.** Since 3.2.2 it runs `SELECT 1`
+    on every call. `Health.Ready` documents what that means for a caller, as on `main`: before 3.2.2
+    the probe could keep answering 200 for up to 60 seconds after the database went away, and a dead
+    pooled connection could escape as a bare 500, which this line reports as `CodeUnexpectedStatus`
+    rather than `IsNotReady` (upstream octonomy#177). It also says what a ready answer does not
+    establish, a migrated schema, and that a hanging query reaches the caller as `ErrUnreachable`.
+    The harness script, `examples/health`, `errors.go` and `docs/development.md` no longer say the
+    probe only opens a cursor, and the health constants say where each word reaches a caller.
+  - **The contract-version prose guard had three gaps, each found by moving the marker or by
+    review.** Seven regression cases, one tightness case and one line-kind assertion pin them.
+    - **A phrase split by a line wrap matched nothing.** "older⏎// than" was two words with a
+      newline and a comment marker between them, and `pagination.go`'s range caveat had passed only
+      because its version equalled the marker. The phrase matchers now read a wrap as the space it
+      stands for, carriage return included, and only after the sentence is cut, so a list item still
+      starts its own statement.
+    - **A sentence ending inside bold ran into the next one.** "**Probed against a running
+      server.**" and the sentence after it read as one, so the probe exempted a version the next
+      sentence claimed. A stop followed by closing markers (`**`, `_`, a backtick, `)`, `]`) now
+      ends the sentence.
+    - **A YAML block scalar ran into the key after it.** Both were lines of the same kind, so one
+      paragraph, and once a wrap read as a space the next key's words could exempt the scalar's
+      claim. Block-scalar content is now a kind of its own.
+  - **`server-history` takes "Server X fixed" beside "Server X added"**, for `pagination.go`'s
+    account of the tags `ORDER BY`. `main`'s guard also accepts "from server" as a range phrase, and
+    the four sites that rely on it there are reworded here to "since server" instead: this guard's
+    tightness test refuses "from server" by name.
   - **`TestRecordedVersionMismatchFails`** reads the marker instead of a literal that broke on every
     refresh: `main`'s fix, ported (`drift_test.go` is `advisory` in `tools/contractdrift/main.pin`).
 
