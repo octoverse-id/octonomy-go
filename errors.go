@@ -51,8 +51,8 @@ const CodeUnexpectedStatus = "unexpected_status"
 
 // CodeNotReady is the code carried by an *APIError from a HEALTH PROBE that the
 // server answered with a non-2xx AND its own {"status": ...} body: reachable,
-// up, and reporting that it cannot serve. /health/ready answers
-// 503 {"status": "unavailable"} when it cannot reach its database.
+// up, and reporting that it cannot serve. /health/ready's own not-ready answer
+// is 503 {"status": "unavailable"}.
 //
 // THIS IS NOT THE STATUS-TO-CODE MAPPING CodeUnexpectedStatus EXISTS TO FORBID.
 // That rule bans INFERRING a semantic code from an HTTP status this SDK did not

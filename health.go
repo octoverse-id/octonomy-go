@@ -19,9 +19,9 @@ const (
 
 // The two words the server's health view writes into its {"status": ...} body,
 // unchanged since 3.1.x: "ok" on a 200 from either probe, which a caller reads
-// in HealthStatus.Status, and "unavailable" on the 503 /health/ready answers when
-// it cannot reach its database, which arrives as an *APIError carrying
-// CodeNotReady with the word in Details["status"].
+// in HealthStatus.Status, and "unavailable" on /health/ready's not-ready 503,
+// which arrives as an *APIError carrying CodeNotReady with the word in
+// Details["status"].
 //
 // They are here for callers that log or compare the word. The SDK does NOT
 // branch on it -- the HTTP status decides ready from not-ready -- so a future
@@ -260,11 +260,9 @@ func (s *HealthService) Ready(ctx context.Context) (*HealthStatus, error) {
 //     response came from the health view itself, so the server is up and saying
 //     it cannot serve.
 //   - non-2xx WITHOUT one -> parseError. Something that is not the health view
-//     answered: a proxy, a gateway, a host that is not Octonomy, or the
-//     server's own error page when the view raised (the bare 500 Ready
-//     describes). Its body is CodeUnexpectedStatus unless it carries a
-//     well-formed Octonomy error envelope, whose code parseError keeps
-//     verbatim, as everywhere else.
+//     answered: a proxy, a gateway, or a host that is not Octonomy. Its body is
+//     CodeUnexpectedStatus unless it carries a well-formed Octonomy error
+//     envelope, whose code parseError keeps verbatim, as everywhere else.
 //
 // That last split is why CodeNotReady is not the status-to-code mapping
 // CodeUnexpectedStatus exists to forbid. Nothing here infers a meaning from an

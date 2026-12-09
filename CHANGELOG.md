@@ -59,9 +59,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     which this line reports as `CodeUnexpectedStatus` rather than `IsNotReady` (upstream
     octonomy#177). It also says that a ready answer does not establish a migrated schema, and that a
     check which hangs can reach the caller as `ErrUnreachable`; `IsNotReady` no longer says an
-    unreachable server is never a database problem. The harness script, `examples/health`,
-    `errors.go` and `docs/development.md` no longer say the probe only opens a cursor, and the health
-    constants say where each word reaches a caller.
+    unreachable server is never a database problem. The harness script, `examples/health` and
+    `docs/development.md` no longer describe the probe as opening a cursor; `CodeNotReady` and the
+    health constants name the not-ready 503 by what it carries rather than by when the server sends
+    it, and the constants say where each word reaches a caller.
   - **The contract-version prose guard is not changed; the sentences are.** `main`'s refresh, at
     e93efec, taught its guard to read a phrase across a line wrap, and that guard's range category
     already took "from server", which this one refuses by name. Neither is ported. Porting the wrap
