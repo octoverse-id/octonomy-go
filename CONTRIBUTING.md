@@ -63,8 +63,8 @@ These mirror [AGENTS.md](AGENTS.md):
   when a `main` struct is ported — `main`'s `Optional[T]` would change a published field's type.
   Server read-only fields are decode-only.
 - The library never panics, exits, or logs — it returns wrapped errors (`octonomy:` prefix, `%w`).
-- Keep types faithful to the vendored contracts — `docs/openapi.yaml` (`/api/v1`, the surface this
-  tree's requests reach) and `docs/openapi-v2.yaml` (`/api/v2`), both at server 3.2.2. Document any
+- Keep types faithful to the vendored contracts — `docs/openapi.yaml` (`/api/v1`, the default surface
+  on this line) and `docs/openapi-v2.yaml` (`/api/v2`, opt-in with `APIV2`), both at server 3.2.2. Document any
   deliberate divergence from the spec, and keep `docs/contract-coverage.yaml` naming the method (or
   the reason there is none) for every operation they publish. `make contract-check` holds both:
   it calls each method through its driver in `tools/contractdrift/drivers.go` and compares what

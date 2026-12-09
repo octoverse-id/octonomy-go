@@ -240,8 +240,12 @@ func (s *HealthService) Live(ctx context.Context) (*HealthStatus, error) {
 //	}
 //
 // Collapsing the first two into one error would hide the distinction an operator
-// most needs: a 503 from the application means "wait", while no response at all
-// means "look somewhere other than the database".
+// most needs: a 503 means the application answered and its database did not, so
+// wait and re-probe, while no response at all means nothing answered in time --
+// the process, the network path to it, or, since the probe queries the database
+// on every call, a database that hangs instead of refusing. A gateway that gives
+// up on a hanging probe first answers for it, and that answer is the default
+// case: a 504 is CodeUnexpectedStatus.
 func (s *HealthService) Ready(ctx context.Context) (*HealthStatus, error) {
 	return s.probe(ctx, healthReadyPath)
 }
@@ -259,7 +263,8 @@ func (s *HealthService) Ready(ctx context.Context) (*HealthStatus, error) {
 //     response came from the health view itself, so the server is up and saying
 //     it cannot serve.
 //   - non-2xx WITHOUT one -> parseError. Something that is not the health view
-//     answered: a proxy, a gateway, or a host that is not Octonomy. Its body is
+//     answered: a proxy, a gateway, a host that is not Octonomy, or the server's
+//     own error page when the view raised (the bare 500 Ready describes). Its body is
 //     CodeUnexpectedStatus unless it carries a well-formed Octonomy error
 //     envelope, whose code parseError keeps verbatim, as everywhere else.
 //

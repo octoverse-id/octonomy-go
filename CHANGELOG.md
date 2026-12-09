@@ -40,7 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **The vendored contracts track server 3.2.2**
-  ([#136](https://github.com/octoverse-id/octonomy-go/issues/136)), as `main`'s do since
+  ([#136](https://github.com/octoverse-id/octonomy-go/issues/136)), as `main`'s did in
   [#134](https://github.com/octoverse-id/octonomy-go/issues/134). 3.2.2 is a security patch, and its
   specs differ from the previous refresh in two places only: `info.version`, and a newly documented
   `503` on `GET /health/ready`, a status that endpoint could already return. **No client change**:
@@ -53,31 +53,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     the reason the old image gave. The test stays excluded on epic scope, like the server-behaviour
     tests beside it.
   - **The readiness probe is described as the server now runs it.** Since 3.2.2 it runs `SELECT 1`
-    on every call. `Health.Ready` documents what that means for a caller, as on `main`: before 3.2.2
+    on every call. `Health.Ready` documents what that means for a caller, as `main`'s did in #134: before 3.2.2
     the probe could keep answering 200 for up to 60 seconds after the database went away, and a dead
     pooled connection could escape as a bare 500, which this line reports as `CodeUnexpectedStatus`
     rather than `IsNotReady` (upstream octonomy#177). It also says what a ready answer does not
-    establish, a migrated schema, and that a hanging query reaches the caller as `ErrUnreachable`.
-    The harness script, `examples/health`, `errors.go` and `docs/development.md` no longer say the
-    probe only opens a cursor, and the health constants say where each word reaches a caller.
-  - **The contract-version prose guard had three gaps, each found by moving the marker or by
-    review.** Seven regression cases, one tightness case and one line-kind assertion pin them.
+    establish, a migrated schema, and what a hanging query looks like: `ErrUnreachable` when no
+    response arrives before the caller's deadline, and `CodeUnexpectedStatus` when a gateway gives up
+    first and answers for it. The harness script, `examples/health`, `errors.go` and
+    `docs/development.md` no longer say the probe only opens a cursor, and the health constants say
+    where each word reaches a caller.
+  - **The contract-version prose guard misjudged where a statement ends, in three ways, each found
+    by moving the marker or by review**, and each is pinned by a regression case.
     - **A phrase split by a line wrap matched nothing.** "older⏎// than" was two words with a
       newline and a comment marker between them, and `pagination.go`'s range caveat had passed only
-      because its version equalled the marker. The phrase matchers now read a wrap as the space it
-      stands for, carriage return included, and only after the sentence is cut, so a list item still
-      starts its own statement.
+      because its version equalled the marker. The phrase matchers and the claim veto now read a wrap
+      as the space it stands for, carriage return included, and only after the sentence is cut, so a
+      list item still starts its own statement.
     - **A sentence ending inside bold ran into the next one.** "**Probed against a running
       server.**" and the sentence after it read as one, so the probe exempted a version the next
-      sentence claimed. A stop followed by closing markers (`**`, `_`, a backtick, `)`, `]`) now
-      ends the sentence.
-    - **A YAML block scalar ran into the key after it.** Both were lines of the same kind, so one
-      paragraph, and once a wrap read as a space the next key's words could exempt the scalar's
-      claim. Block-scalar content is now a kind of its own.
+      sentence claimed. A stop followed by `**`, `__`, `)` or `]` now ends the sentence. An
+      ellipsis does not, and a stop inside a code span does not either.
+    - **A YAML block scalar ran into the keys around it.** Scalar and keys were lines of one kind,
+      so one paragraph, and once a wrap read as a space the next key's words could exempt the
+      scalar's claim. Each block scalar, with the key that opens it, is now a statement of its own.
   - **`server-history` takes "Server X fixed" beside "Server X added"**, for `pagination.go`'s
-    account of the tags `ORDER BY`. `main`'s guard also accepts "from server" as a range phrase, and
-    the four sites that rely on it there are reworded here to "since server" instead: this guard's
-    tightness test refuses "from server" by name.
+    account of the tags `ORDER BY`. `main`'s guard at e93efec also accepts "from server" as a range
+    phrase; the four sites here that would rely on it are reworded to "since server" instead, because
+    this guard's tightness test refuses "from server" by name.
   - **`TestRecordedVersionMismatchFails`** reads the marker instead of a literal that broke on every
     refresh: `main`'s fix, ported (`drift_test.go` is `advisory` in `tools/contractdrift/main.pin`).
 

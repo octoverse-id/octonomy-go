@@ -216,17 +216,21 @@ var contractClaim = regexp.MustCompile(`vendor|written against|speaks|at server|
 // row is one statement, and docs/release.md's placeholder table names what a
 // column holds in one cell and gives the version in the next.
 //
-// A stop may be followed by the markers that close what it ends -- "**", "_",
-// "`", ")" or "]" -- before the whitespace: "**Probed against a running
-// server.** CI uses 3.1.0." is two sentences, and until #136 it read as one, so
-// the first one's "probed" exempted the second one's claim.
+// A stop may be followed by the markers that close what it ends -- "**", "__",
+// ")" or "]" -- before the whitespace: "**Probed against a running server.** CI
+// uses 3.1.0." is two sentences, and until #136 it read as one, so the first
+// one's "probed" exempted the second one's claim. The set is narrow on purpose.
+// A backtick is not in it: a stop inside a code span is code, and "checked by
+// `go test ./...` against" is one sentence. A single "*" or "_" is not either,
+// since "foo.*" is a pattern before it is italics. And an ellipsis followed by a
+// closer, "(go test ./...)", ends nothing (sentenceBreaksIn).
 //
 // An earlier version also required a capital letter after the stop, to keep
 // "e.g. the" whole. Once abbreviations were handled by name that rule protected
 // nothing -- reverting it failed no test -- and it had a cost: a sentence that
 // starts with a version ("Probed against 3.2.1. 3.1.0 is the baseline") only
 // ended where it should by accident. It is gone.
-var sentenceBreak = regexp.MustCompile(`[.!?][*_)\]` + "`" + `]*(\s+|$)|` +
+var sentenceBreak = regexp.MustCompile(`[.!?](\*\*|__|[)\]])*(\s+|$)|` +
 	`\n\s*((//|#|>)\s*)*([-*+]|[0-9]+[.)])\s|\n\s*((//|#|>)\s*)*\|`)
 
 // goWord matches "go " as a word, so "requires go >= 1.26.0" is a toolchain but
@@ -313,11 +317,16 @@ func (s versionSite) sentenceAfter() string {
 var abbreviation = regexp.MustCompile(`(?i)(^|[^a-z])(e\.g|i\.e|etc|vs|cf|incl|approx|resp)\.$`)
 
 // sentenceBreaksIn returns sentenceBreak's matches in text, less the full stops
-// that end an abbreviation.
+// that end an abbreviation, and less the last stop of an ellipsis when a closer
+// follows it: "(go test ./...)" names a path, and before #136 let a stop take a
+// closer, no stop followed by one ended a sentence at all.
 func sentenceBreaksIn(text string) [][]int {
 	var out [][]int
 	for _, m := range sentenceBreak.FindAllStringSubmatchIndex(text, -1) {
 		if text[m[0]] == '.' && abbreviation.MatchString(text[:m[0]+1]) {
+			continue
+		}
+		if text[m[0]] == '.' && m[0] > 0 && text[m[0]-1] == '.' && m[1] > m[0]+1 && strings.IndexByte("*_)]", text[m[0]+1]) >= 0 {
 			continue
 		}
 		out = append(out, m)
@@ -330,11 +339,17 @@ func sentenceBreaksIn(text string) [][]int {
 func (s versionSite) claimsContract() bool { return s.claimWord() != "" }
 
 // claimWord returns the first claim word in the token's sentence, or "".
+//
+// It reads the sentence unwrapped, as precededBy and followedBy do. A veto that
+// read the raw text while the categories read it unwrapped would miss "written
+// against" split across a wrap and still let " or newer" on the next line exempt
+// the version: a wrapped claim passed where the same sentence on one line failed
+// (#136).
 func (s versionSite) claimWord() string {
-	if m := contractClaim.FindString(proseOf(s.sentenceBefore())); m != "" {
+	if m := contractClaim.FindString(proseOf(unwrap(s.sentenceBefore()))); m != "" {
 		return strings.TrimSpace(m)
 	}
-	return strings.TrimSpace(contractClaim.FindString(proseOf(s.sentenceAfter())))
+	return strings.TrimSpace(contractClaim.FindString(proseOf(unwrap(s.sentenceAfter()))))
 }
 
 // proseOf lowercases text and blanks its URLs. A link's target is not a word
@@ -396,7 +411,8 @@ func (s versionSite) followedBy(window int, phrases ...string) bool {
 // 3.2.1" is "older than" in a Go comment, and so is "older\n> than" in a quote.
 // Until #136 a phrase that wrapped matched nothing, and pagination.go's range
 // caveat had passed only because its version equalled the marker -- main found
-// the same blind spot in its copy (#134).
+// the same blind spot in its copy (#134). The veto reads unwrapped text too
+// (claimWord), or a wrap would hide a claim from it that it shows a category.
 //
 // It runs AFTER the sentence is cut, never before. The cut needs the line
 // breaks: a list item or a table row starts a new statement only at the start
@@ -418,11 +434,11 @@ var wrapBreak = regexp.MustCompile(`[ \t\r]*\n[ \t]*((//+|#+|>+)[ \t]*)*`)
 // THE HARNESS PIN IS A CATEGORY OF ITS OWN, AND THAT IS LOAD-BEARING. The
 // container the smoke test runs against is pinned independently of the vendored
 // contract. On main the two were 3.1.0 and 3.2.0 simultaneously until #84; on
-// this branch #90 moved the contract and left the pin where it was. A guard that
-// let the pin pass by EQUALITY would fail here outright, and on a branch where
-// the two happen to agree it would look correct and break the next time one
-// moved without the other. So the pin is matched by ROLE -- the image reference
-// it sits in -- and never by value. TestHarnessPinIsExemptByRoleNotByValue pins
+// this branch #90 moved the contract and left the pin where it was, until #136
+// moved the pin too. A guard that let the pin pass by EQUALITY would have failed
+// here outright between the two, and now that they agree it would look correct
+// and break the next time one moves without the other. So the pin is matched by
+// ROLE -- the image reference it sits in -- and never by value. TestHarnessPinIsExemptByRoleNotByValue pins
 // that distinction on a value that is neither.
 var contractVersionExemptions = []contractVersionExemption{
 	{
@@ -559,7 +575,7 @@ var contractVersionExemptions = []contractVersionExemption{
 			// "This SDK uses server v3.1.0" carries no claim word, and was a
 			// v-tag until the sentence's SUBJECT was checked too: a v-prefixed
 			// version in a sentence about the server or its API is the server's.
-			sentence := proseOf(s.sentenceBefore() + " " + s.sentenceAfter())
+			sentence := proseOf(unwrap(s.sentenceBefore()) + " " + unwrap(s.sentenceAfter()))
 			return strings.HasPrefix(s.Token, "v") && !vTagServerSubject.MatchString(sentence)
 		},
 	},
@@ -873,11 +889,14 @@ var yamlBlockOpener = regexp.MustCompile(`:\s+(&\S+\s+)?[|>][-+0-9]*\s*$`)
 // reason once split that reason's sentence in two. Block-scalar content is every
 // line more indented than the key that opened it, blank lines included.
 //
-// That content is a kind of its own, "yaml-block", and not the "code" of the
-// keys around it. A scalar is one statement and the next key is another, so a
-// paragraph must not run from one into the other: as one kind, "CI runs against
+// A block scalar is one statement, its opener line included, and the keys
+// around it are others, so each scalar is a kind of its own, "yaml-block N" for
+// the opener on line N. As the "code" of the keys around it, "CI runs against
 // server 3.1.0" in a description lent itself the " container" of the key below
-// it once a wrap read as a space (#136).
+// it once a wrap read as a space; as one "yaml-block" for every scalar, the
+// next scalar's words would do the same; and as content apart from its opener,
+// a scalar lost the claim its key makes -- `OCTONOMY_VENDORED_CONTRACT: >-` over
+// "3.1.0 and newer" (#136).
 //
 // Markdown gets the same treatment for its own structures, which the seventh
 // review showed joining statements: an ATX heading is a line of its own kind, so
@@ -888,7 +907,8 @@ func lineKinds(path string, lines []string) []string {
 	kinds := make([]string, len(lines))
 	isYAML := strings.HasSuffix(path, ".yml") || strings.HasSuffix(path, ".yaml")
 	isMarkdown := strings.HasSuffix(path, ".md")
-	blockKey := -1 // indentation of the key that opened the current block scalar
+	blockKey := -1  // indentation of the key that opened the current block scalar
+	blockKind := "" // the kind every line of that scalar shares
 	inFence := false
 	for i, line := range lines {
 		if isMarkdown {
@@ -911,13 +931,15 @@ func lineKinds(path string, lines []string) []string {
 		indent := len(line) - len(strings.TrimLeft(line, " "))
 		if isYAML && blockKey >= 0 {
 			if strings.TrimSpace(line) == "" || indent > blockKey {
-				kinds[i] = "yaml-block"
+				kinds[i] = blockKind
 				continue
 			}
 			blockKey = -1
 		}
 		kinds[i] = lineKind(path, line)
 		if isYAML && kinds[i] == "code" && yamlBlockOpener.MatchString(line) {
+			blockKind = fmt.Sprintf("yaml-block %d", i)
+			kinds[i] = blockKind
 			blockKey = indent
 			if strings.HasPrefix(strings.TrimSpace(line), "- ") {
 				blockKey += 2 // "- key: >-": the key sits after the dash
@@ -1572,9 +1594,11 @@ func TestContractVersionGuardCatchesAStaleClaim(t *testing.T) {
 			exempt:   true,
 			whatItIs: "the guard's fixtures name this module's versions, never a contract",
 		},
-		// #136: a phrase that wraps is still the phrase. Each of these passed
-		// only while its version equalled the marker, and pagination.go's is
-		// the real site.
+		// #136: what moving the marker found, and what review found after it.
+		// A phrase that wraps is still the phrase -- pagination.go's caveat is
+		// the real site, and it passed only while its version equalled the
+		// marker -- but a wrap must not join statements the cut keeps apart,
+		// nor hide a claim word from the veto.
 		{
 			name:     "a range phrase split by a Go comment wrap",
 			path:     "pagination.go",
@@ -1600,6 +1624,32 @@ func TestContractVersionGuardCatchesAStaleClaim(t *testing.T) {
 			token:    "3.2.1",
 			exempt:   false,
 			whatItIs: "\".** \" ends the first sentence, so its probe does not reach the second one's version",
+		},
+		{
+			name:     "a claim split by a wrap",
+			path:     "README.md",
+			prev:     "This client is written",
+			line:     "against the namespace-aware API on server 3.1.0 or",
+			next:     "newer.",
+			token:    "3.1.0",
+			exempt:   false,
+			whatItIs: "the veto reads the sentence unwrapped too, so \"written against\" across a wrap still vetoes the range after it",
+		},
+		{
+			name:     "an ellipsis inside a code span",
+			path:     "README.md",
+			line:     "The contract checked by `go test ./...` comes from the 3.1.0 container.",
+			token:    "3.1.0",
+			exempt:   false,
+			whatItIs: "a stop inside a code span ends no sentence, so \"contract\" still vetoes \" container\"",
+		},
+		{
+			name:     "an ellipsis inside parentheses",
+			path:     "health.go",
+			line:     "// The contract checked by (go test ./...) comes from the 3.1.0 container.",
+			token:    "3.1.0",
+			exempt:   false,
+			whatItIs: "an ellipsis before a closer is a path, not the end of a sentence",
 		},
 		{
 			name:     "a range phrase split by a shell comment wrap",
@@ -1890,8 +1940,8 @@ func TestContractVersionContextStaysWithinOneKindOfLine(t *testing.T) {
 		"    documented_response: none",
 	}
 	kinds := lineKinds("docs/contract-coverage.yaml", yaml)
-	if kinds[2] != "yaml-block" || kinds[1] != "yaml-block" {
-		t.Errorf("block-scalar content must be one kind whatever it starts with, got %v", kinds)
+	if kinds[0] != "yaml-block 0" || kinds[1] != kinds[0] || kinds[2] != kinds[0] {
+		t.Errorf("a block scalar and the key that opens it must be one kind whatever a line starts with, got %v", kinds)
 	}
 	if kinds[3] == kinds[2] {
 		t.Errorf("the key after a block scalar is a statement of its own, not more of the scalar, got %v", kinds)
@@ -1906,6 +1956,17 @@ func TestContractVersionContextStaysWithinOneKindOfLine(t *testing.T) {
 	next := "description: |-\n  CI runs against server 3.1.0\ncontainer: octonomy-ci"
 	if got := scanContractVersionsIn(".github/ci.yml", next, "7.7.7"); len(got) != 1 || got[0].Token != "3.1.0" {
 		t.Errorf("a block scalar's claim must not borrow the next key's words, got %+v", got)
+	}
+	// Nor the next scalar's: one kind for every scalar ran these two together.
+	twoScalars := "a: >-\n  CI runs against server 3.1.0\nb: >-\n  container defaults"
+	if got := scanContractVersionsIn(".github/ci.yml", twoScalars, "7.7.7"); len(got) != 1 || got[0].Token != "3.1.0" {
+		t.Errorf("a block scalar's claim must not borrow the next scalar's words, got %+v", got)
+	}
+	// And the key that opens a scalar is part of its statement: the claim is in
+	// the key, and the content alone reads as a range.
+	opener := "env:\n  OCTONOMY_VENDORED_CONTRACT: >-\n    3.1.0 and newer"
+	if got := scanContractVersionsIn(".github/ci.yml", opener, "7.7.7"); len(got) != 1 || got[0].Token != "3.1.0" {
+		t.Errorf("a block scalar must keep the claim its opening key makes, got %+v", got)
 	}
 }
 
