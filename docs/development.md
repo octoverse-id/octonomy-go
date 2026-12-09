@@ -314,11 +314,13 @@ branch is **this line's own copy**: it cannot pick up an edit made on the other 
 have already diverged. Read this one for what this line does, and do not assume a harness change
 made elsewhere reached it — porting one is the same hand-port as any other file.
 
-The harness pin and the vendored contract are two different numbers, and neither follows the other.
-The pin is a floor for the server the smoke test proves this client against; the contract is what the
-SDK is written against, recorded by the marker in [versioning.md](versioning.md). #90 refreshed the
-contract and left the pin alone, so read each from where it is written — the image reference in the
-script above for the one, the marker for the other — never one off the other.
+The harness pin and the vendored contract are two numbers, written in two places, and neither is
+derived from the other. The pin is a floor for the server the smoke test proves this client against;
+the contract is what the SDK is written against, recorded by the marker in
+[versioning.md](versioning.md). #90 refreshed the contract and left the pin alone, and #136 moved the
+pin to the same release, so they agree by decision, not by rule: read each from where it is written —
+the image reference in the script above for the one, the marker for the other — never one off the
+other.
 
 ### Troubleshooting
 

@@ -214,10 +214,11 @@ func (s *HealthService) Live(ctx context.Context) (*HealthStatus, error) {
 // migrated reports ready too. On an older server it means less, as below.
 //
 // HOW PROMPTLY THAT GOES FALSE DEPENDS ON THE SERVER VERSION. Since server 3.2.2
-// the probe runs SELECT 1 on every call, so the first probe after the database
-// becomes unreachable stops answering 200: a 503 when the query fails, or no
-// answer within the caller's deadline when it hangs, which this method reports
-// as ErrUnreachable. Before it the probe only opened a cursor, which on a
+// the probe checks the database on every call -- it opens a cursor and runs
+// SELECT 1, and answers 503 if either fails -- so the first probe after the
+// database becomes unreachable stops answering 200: a 503 when the check fails,
+// or no answer within the caller's deadline when it hangs, which this method
+// reports as ErrUnreachable. Before it the probe only opened a cursor, which on a
 // worker's pooled connection never reaches the database: it could keep
 // answering 200 for up to 60 seconds after the database went away, and a dead
 // connection could escape as a bare 500 -- which this method reports as
@@ -236,19 +237,19 @@ func (s *HealthService) Live(ctx context.Context) (*HealthStatus, error) {
 //	case errors.Is(err, octonomy.ErrUnreachable):
 //		// no response at all -- wrong URL, process gone, or the deadline passed
 //	default:
-//		// answered, but not with a health payload: a proxy or gateway, or a
-//		// server error page like the bare 500 above
+//		// anything else: a non-2xx without a status body -- a proxy, a
+//		// gateway, the bare 500 above -- or a 2xx whose body is not a status
 //	}
 //
 // Collapsing the first two into one error would hide the distinction an operator
-// most needs: IsNotReady means the application answered, with its own status
-// body, and its database did not, so wait and re-probe; no response at all means
-// nothing answered in time -- the process, the network path to it, or, since the
-// probe queries the database on every call, a database that hangs instead of
-// refusing. A gateway that gives up on a hanging probe first answers for it, and
-// that answer takes the default case, as any status without the health view's
-// body does: an *APIError, CodeUnexpectedStatus unless the gateway sent an
-// Octonomy error envelope.
+// most needs. IsNotReady means a non-2xx response carried a body in the health
+// view's {"status": ...} shape, which the view sends when its database check
+// fails: wait and re-probe. No response at all means nothing answered in time --
+// the process, the network path to it, or, since the probe checks the database
+// on every call, a database that hangs instead of refusing. A gateway that gives
+// up on a hanging probe first answers for it, and the shape of its body picks the
+// branch, as for any response: a status body is IsNotReady, any other non-2xx
+// body the default case. Neither branch can say who wrote the body.
 func (s *HealthService) Ready(ctx context.Context) (*HealthStatus, error) {
 	return s.probe(ctx, healthReadyPath)
 }
@@ -266,10 +267,11 @@ func (s *HealthService) Ready(ctx context.Context) (*HealthStatus, error) {
 //     response came from the health view itself, so the server is up and saying
 //     it cannot serve.
 //   - non-2xx WITHOUT one -> parseError. Something that is not the health view
-//     answered: a proxy, a gateway, a host that is not Octonomy, or the server's
-//     own error page when the view raised (the bare 500 Ready describes). Its body is
-//     CodeUnexpectedStatus unless it carries a well-formed Octonomy error
-//     envelope, whose code parseError keeps verbatim, as everywhere else.
+//     answered: a proxy, a gateway, a host that is not Octonomy, or the
+//     server's own error page when the view raised (the bare 500 Ready
+//     describes). Its body is CodeUnexpectedStatus unless it carries a
+//     well-formed Octonomy error envelope, whose code parseError keeps
+//     verbatim, as everywhere else.
 //
 // That last split is why CodeNotReady is not the status-to-code mapping
 // CodeUnexpectedStatus exists to forbid. Nothing here infers a meaning from an
