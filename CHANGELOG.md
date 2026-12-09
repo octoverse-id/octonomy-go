@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-09
+
+**A patch: the vendored contracts track server 3.2.2, and the client's API and behaviour do not
+change.** No exported declaration was added or removed, and none changed except `Version`'s value:
+it names the release, so it reads `1.1.1`, and the default `User-Agent` built from it is now
+`octonomy-go/1.1.1`. Every other change to non-test Go source in the root package is to a doc
+comment. What reaches a caller is documentation: the health doc comments describe the readiness
+probe as server 3.2.2 runs it, and pkg.go.dev renders them from this tag.
+
 ### Added
 - **Transport behaviour vectors, run on this line too**
   ([#104](https://github.com/octoverse-id/octonomy-go/issues/104), the last open sub-issue of
@@ -900,7 +909,8 @@ an installable version that never existed.
 - `WithActor` per-request option, and `String`/`Bool`/`Int` pointer helpers for optional fields.
 - Runnable `examples/quickstart` program and a vendored `docs/openapi.yaml` contract reference.
 
-[Unreleased]: https://github.com/octoverse-id/octonomy-go/compare/v1.1.0...support/go1.13
+[Unreleased]: https://github.com/octoverse-id/octonomy-go/compare/v1.1.1...support/go1.13
+[1.1.1]: https://github.com/octoverse-id/octonomy-go/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/octoverse-id/octonomy-go/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/octoverse-id/octonomy-go/releases/tag/v1.0.0
 
