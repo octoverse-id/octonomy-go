@@ -184,7 +184,7 @@ Four placeholders, substituted throughout. `VERSION` is **unprefixed**; `TAG` al
 
    | Site | What carries the version |
    | ---- | ------------------------ |
-   | `README.md` | the "This tree is `TAG`" note, and the prerelease-policy paragraph under it |
+   | `README.md` | the "This tree is `TAG`" note, and the versioning-policy paragraph under it |
    | `doc.go` | the same two, in package prose — it is what `go doc` and pkg.go.dev show |
    | `docs/versioning.md` | the *Modern line pre-stability* paragraph, the **Release state** table, the proxy-output example, and the `version.go` note under it |
    | `CHANGELOG.md` | the link definitions (step 4) |
@@ -192,10 +192,14 @@ Four placeholders, substituted throughout. `VERSION` is **unprefixed**; `TAG` al
    `grep -rn "<previous VERSION>" --include=*.md --include=*.go .` should return only history after
    this step: past CHANGELOG entries, and prose that names an older release as a past event.
 
-   **A prerelease changes wording, not just digits.** The alphas allowed a necessary break to ride a
-   version bump; a **candidate** is the point at which no further break is intended, and one that
-   proves necessary supersedes the candidate rather than riding it. Any passage stating the older
-   rule has to change meaning, and the grep above will not catch it.
+   **A change of release kind changes wording, not just digits.** The alphas allowed a necessary
+   break to ride a version bump; a **candidate** is the point at which no further break is intended,
+   and one that proves necessary supersedes the candidate rather than riding it; from the first
+   **stable** release a break needs a major. Any passage stating the older rule has to change
+   meaning, and the grep above will not catch it. `v2.0.0-rc.1` and `v2.0.0` each had to rewrite the
+   same passages: the policy paragraphs in `README.md` and `doc.go`, *Modern line pre-stability* and
+   the MINOR bump rule in `docs/versioning.md`, and the breaking-change checkbox in
+   `.github/pull_request_template.md`.
 6. **Run the gate:** `make release-check`.
 7. **Open the release PR targeting `BASE`** — *not* necessarily `main`. Get it reviewed and merged.
 

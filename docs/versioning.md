@@ -102,18 +102,19 @@ older plan document, this paragraph supersedes them.
 
 ### Modern line pre-stability
 
-The modern line carries a prerelease suffix until the API is frozen. It is **on `v2.0.0-rc.N` now**;
-the `-alpha.N` phase ended with `v2.0.0-alpha.3`. The gate for dropping the
-prerelease suffix is **not** resource coverage — counting endpoints says nothing about whether the API
-has stopped moving. It is: no further breaking changes intended, real-server integration green, docs
-current, one release candidate validated, and **the `/api/v2`-by-default decision revisited**.
-**Four were met before `v2.0.0-rc.1` was cut**; the fifth — *one release candidate validated* — is
-what that release exists to become. The `/api/v2` criterion was settled on 2026-09-15 and is recorded
-below.
+The modern line carried a prerelease suffix until its API was frozen and the freeze validated. **It
+has carried none since `v2.0.0`**, its first stable release. The `-alpha.N` phase ended with
+`v2.0.0-alpha.3`, and the candidate phase with `v2.0.0-rc.1`, the only candidate. The gate for
+dropping the suffix was **not** resource coverage — counting endpoints says nothing about whether the
+API has stopped moving. It was: no further breaking changes intended, real-server integration green,
+docs current, one release candidate validated, and **the `/api/v2`-by-default decision revisited**.
+**Four were met before `v2.0.0-rc.1` was cut.** The `/api/v2` criterion was settled on 2026-09-15 and
+is recorded below.
 
-**Cutting a candidate is not validating one**, and conflating the two is the one way this criterion
-gets marked met without being met. `rc.1` is the candidate; the interval between its tag and `v2.0.0`
-is the validation, and the suffix stays for the whole of it.
+**The fifth, *one release candidate validated*, was signed off by the maintainer on 2026-12-09**, 78
+days after `rc.1` was tagged. Cutting a candidate is not validating one, which is why the suffix
+stayed for that whole interval. `v2.0.0` ships the surface `rc.1` froze: `gorelease` run against
+`v2.0.0-rc.1` reports no exported API change.
 
 ### The `/api/v2` default: revisited and kept
 
@@ -135,9 +136,10 @@ failure loud, and revisit the default itself before the line goes stable. Both a
   selects it (`Config.APIVersion = octonomy.APIV1`), so the cost to a consumer on an older
   deployment is one line, paid once, against an error that says what is wrong.
 
-**What was refused:** flipping the default to `/api/v1` for safety. It would be a breaking change to
-the current alpha line, it would point new consumers at the surface the server no longer advertises,
-and it trades a loud one-line fix for a quiet wrong-surface default that nothing would ever report.
+**What was refused:** flipping the default to `/api/v1` for safety. It would have broken callers
+even on the alpha line it was decided on, and since `v2.0.0` it would need a major. It would point
+new consumers at the surface the server no longer advertises, and it trades a loud one-line fix for
+a quiet wrong-surface default that nothing would ever report.
 
 This lives here rather than in the tracker because the epic that accepted the risk was the only
 thing that ever held it, and an epic closes. It is written down because `go get` resolves a stable
@@ -147,15 +149,14 @@ version is the one who finds out what the default is.
 **`v2.0.0-alpha.1` was the first `v2` version**, cut in
 [#29](https://github.com/octoverse-id/octonomy-go/issues/29); the alphas ran to `v2.0.0-alpha.2`
 ([#66](https://github.com/octoverse-id/octonomy-go/issues/66)) and ended at `v2.0.0-alpha.3`
-([#80](https://github.com/octoverse-id/octonomy-go/issues/80)), and `v2.0.0-rc.1` is the current
-one — the line's first release candidate. With a tag
-published, `go get github.com/octoverse-id/octonomy-go/v2` resolves the highest prerelease rather
-than a pseudo-version off the default branch, and adoption works normally without anyone naming a
-version:
-`go get` prefers a prerelease when no stable release of that major exists. That stops being automatic
-the moment a stable `v2.0.0` ships: from then on a fresh `go get` resolves the stable release, and
-reaching a prerelease means naming it. One exception worth knowing — a module *already* required at a
-prerelease can be moved to a newer prerelease by a plain `go get -u`, without anyone naming it.
+([#80](https://github.com/octoverse-id/octonomy-go/issues/80)), `v2.0.0-rc.1`
+([#87](https://github.com/octoverse-id/octonomy-go/pull/87)) was the only release candidate, and
+`v2.0.0` is the first stable release. Once its tag is published, a fresh
+`go get github.com/octoverse-id/octonomy-go/v2` resolves it, the highest stable release, and reaching
+a prerelease means naming it. Before a stable release existed, `go get` resolved the highest
+prerelease instead, which is how the alphas and the candidate were adopted without anyone naming a
+version. A consumer already requiring one of those prereleases moves to `v2.0.0` with a plain
+`go get -u`, because `v2.0.0` sorts above every `v2.0.0-` prerelease.
 
 The version bump lands with the release PR and the tag follows it ([release.md](release.md) steps 7
 and 8), so `version.go` naming a version is not on its own proof that the version is fetchable. The
@@ -166,12 +167,12 @@ proxy query below is.
 | Line | Stamped version | State |
 | ---- | ---------- | ----- |
 | **Compat** (`github.com/octoverse-id/octonomy-go`) | `v1.0.0` — tagged 2026-08-26, the line's first release. A later `v1.x` is what the proxy query below lists, not this row | Released. Taking ports toward capability parity ([#88](https://github.com/octoverse-id/octonomy-go/issues/88)); never a major; sunset 2027-08-31 |
-| **Modern** (`github.com/octoverse-id/octonomy-go/v2`) | `v2.0.0-rc.1` — what `version.go` reads on this branch. **Whether its tag is pushed is the proxy query below**, never this row | Active, and **frozen**: the first release candidate. Of the five criteria [above](#modern-line-pre-stability), four were met before the cut and *a validated candidate* is what this release exists to become. A necessary break no longer rides a bump as it did at `v2.0.0-alpha.2` ([#66](https://github.com/octoverse-id/octonomy-go/issues/66)) — **it supersedes the candidate** (`rc.2`) |
+| **Modern** (`github.com/octoverse-id/octonomy-go/v2`) | `v2.0.0` — what `version.go` reads on this branch. **Whether its tag is pushed is the proxy query below**, never this row | Active, and **stable**: the line's first stable release, with all five criteria [above](#modern-line-pre-stability) met. A breaking change needs a major and the `.../v3` import path; a minor is additive only |
 
-**There is no published `v0.x`, and never was.** The `## [0.1.0]` heading `CHANGELOG.md` used to
-carry described an early state of the tree, not a release; its contents are now filed under
-`v2.0.0-alpha.1`, where they were actually published for the first time. That is what made adopting
-the `/v2` module path free — no import path was in the wild to break.
+**There is no published `v0.x`, and never was.** The changelog heading `## [0.1.0]`, which
+`CHANGELOG.md` used to carry, described an early state of the tree, not a release; its contents are
+now filed under `v2.0.0-alpha.1`, where they were actually published for the first time. That is
+what made adopting the `/v2` module path free — no import path was in the wild to break.
 
 Checkable, and worth re-checking rather than trusting. Each line's tags live under its own path:
 
@@ -183,6 +184,7 @@ $ curl -sS -w '\n[HTTP %{http_code}]\n' https://proxy.golang.org/github.com/octo
 v2.0.0-alpha.1                              # one row per pushed tag, and a tag that has never been
 v2.0.0-alpha.2                              # pushed is simply absent -- the proxy fetches on first ask
 v2.0.0-alpha.3
+v2.0.0-rc.1
 [HTTP 200]
 ```
 
@@ -199,10 +201,10 @@ genuinely empty list produces, which is how this kind of evidence turns into a f
 authoritative check for a release you just cut is step 8 of [release.md](release.md),
 `go list -m MODULE@TAG`, which fails loudly on a tag placed on the wrong branch.
 
-> **What `version.go` says, and what it does not.** The `Version` constant reads `2.0.0-rc.1` —
+> **What `version.go` says, and what it does not.** The `Version` constant reads `2.0.0` —
 > the version this tree was cut as, and the one its tag carries once [release.md](release.md) step 8
 > pushes it and step 9 verifies against the proxy — so the default User-Agent is
-> `octonomy-go/2.0.0-rc.1`. It moves **only** in a release
+> `octonomy-go/2.0.0`. It moves **only** in a release
 > PR (see [Where this shows up](#where-this-shows-up)), which is what keeps it meaningful, and it
 > names this line's latest release from the moment that tag is live until the next release PR moves
 > it again. What it is **not** is evidence that the version is fetchable: the bump lands one step
@@ -245,10 +247,8 @@ Backward-compatible **additions** to the exported API.
   `composites` check flags them for imported types, so the practical risk is low — it is simply not
   zero, which is what "backward-compatible" would otherwise imply.
 - During the modern line's **alpha** prereleases a necessary breaking change could ride a version
-  bump, documented in the CHANGELOG. **That stopped at the release candidate, and the line is on
-  `v2.0.0-rc.1`, so it no longer applies:** a candidate means no further break is intended, and one
-  that proves necessary **supersedes the candidate** — `v2.0.0-rc.2` — rather than riding a bump.
-  Once `v2.0.0` proper ships, a break needs a major and a new import path.
+  bump, documented in the CHANGELOG. That stopped at the release candidate, `v2.0.0-rc.1`, and
+  **since `v2.0.0` a break needs a major** and a new import path. A minor never carries one.
 - **On the compat line a minor is the only way an addition ships**, and the parity work ships that
   way. That line took no minors until [#89](https://github.com/octoverse-id/octonomy-go/issues/89)
   withdrew its freeze; `v1.0.x` was the only shape a release could take there. The unkeyed-literal

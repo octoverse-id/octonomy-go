@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-09
+
+**The modern line's first stable release.** It ships the API surface `v2.0.0-rc.1` froze, unchanged:
+`gorelease` run against `v2.0.0-rc.1` reports no exported API change at all, nothing added and
+nothing removed. Apart from the `Version` constant, the only non-test Go source to change since
+that tag is doc comments (`doc.go`, `health.go`). From here a breaking change to the exported API needs a **major** and a new
+import path (`.../octonomy-go/v3`), and minors are additive only.
+
+All five criteria in [`docs/versioning.md`](docs/versioning.md#modern-line-pre-stability) for
+dropping the prerelease suffix are met. Four were met before `v2.0.0-rc.1` was cut. The fifth, *one
+release candidate validated*, was signed off by the maintainer on 2026-12-09, 78 days after that
+tag. What changed in the interval is below: the vendored contracts moved to server 3.2.2 with no
+client change, CI now tests on the Go releases upstream still patches, and the rest is guards and
+documentation.
+
 ### Added
 - **Transport behaviour vectors** ([#104](https://github.com/octoverse-id/octonomy-go/issues/104)).
   Tests and docs only; no exported symbol or behaviour changes. `testdata/behavior_vectors.json`
@@ -105,8 +120,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     repository — it is outside the module, where `go test` does not look, so adding a file that was
     already present during the last run can replay that run. `go test -count=1` runs it anyway, and
     CI's fresh checkout never matches a cached run.
-
-### Added
 - **A design doc for the compat line's `/api/v2` epic**
   ([#88](https://github.com/octoverse-id/octonomy-go/issues/88)).
   [`docs/designs/compat-line-api-v2-parity.md`](docs/designs/compat-line-api-v2-parity.md) records
@@ -1850,7 +1863,8 @@ of all the default surface, which is now `/api/v2`.
 - `WithActor` per-request option, and `String`/`Bool`/`Int` pointer helpers for optional fields.
 - Runnable `examples/quickstart` program and a vendored `docs/openapi.yaml` contract reference.
 
-[Unreleased]: https://github.com/octoverse-id/octonomy-go/compare/v2.0.0-rc.1...main
+[Unreleased]: https://github.com/octoverse-id/octonomy-go/compare/v2.0.0...main
+[2.0.0]: https://github.com/octoverse-id/octonomy-go/compare/v2.0.0-rc.1...v2.0.0
 [2.0.0-rc.1]: https://github.com/octoverse-id/octonomy-go/compare/v2.0.0-alpha.3...v2.0.0-rc.1
 [2.0.0-alpha.3]: https://github.com/octoverse-id/octonomy-go/compare/v2.0.0-alpha.2...v2.0.0-alpha.3
 [2.0.0-alpha.2]: https://github.com/octoverse-id/octonomy-go/compare/v2.0.0-alpha.1...v2.0.0-alpha.2
