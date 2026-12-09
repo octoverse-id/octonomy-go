@@ -18,9 +18,11 @@ const (
 	healthReadyPath = "/health/ready"
 )
 
-// The two words the server writes into HealthStatus.Status, unchanged since
-// 3.1.x: "ok" on a 200 from either probe, "unavailable" on the 503
-// /health/ready answers when it cannot reach its database.
+// The two words the server's health view writes into its {"status": ...} body,
+// unchanged since 3.1.x: "ok" on a 200 from either probe, which a caller reads
+// in HealthStatus.Status, and "unavailable" on /health/ready's not-ready 503,
+// which arrives as an *APIError carrying CodeNotReady with the word in
+// Details["status"].
 //
 // They are here for callers that log or compare the word. The SDK does NOT
 // branch on it -- the HTTP status decides ready from not-ready -- so a future
@@ -209,17 +211,21 @@ func (s *HealthService) Live(ctx context.Context) (*HealthStatus, error) {
 	return s.probe(ctx, healthLivePath)
 }
 
-// Ready reports that the server can serve traffic (GET /health/ready), which
-// means it reached its database.
+// Ready reports that the server can serve traffic (GET /health/ready). On
+// server 3.2.2 and later that means it reached its database on this call, and no
+// more: the query reads no table, so a server whose database has never been
+// migrated reports ready too. On an older server it means less, as below.
 //
-// HOW PROMPTLY THAT GOES FALSE DEPENDS ON THE SERVER VERSION. From server 3.2.2
-// the probe runs SELECT 1 on every call, so it answers 503 on the first probe
-// after the database becomes unreachable. Before it the probe only opened a
-// cursor, which on a worker's pooled connection never reaches the database: it
-// could keep answering 200 for up to 60 seconds after the database went away,
-// and a dead connection could escape as a bare 500 -- which this method reports
-// as CodeUnexpectedStatus, the default case below, not IsNotReady (upstream
-// octonomy#177).
+// HOW PROMPTLY THAT GOES FALSE DEPENDS ON THE SERVER VERSION. Since server 3.2.2
+// the probe checks the database on every call by running SELECT 1, so once the
+// database is gone a probe no longer answers 200 off a stale pooled connection.
+// Typically it answers 503; a check that hangs instead can leave the caller with
+// no answer before its deadline, which this method reports as ErrUnreachable.
+// Before it the probe only opened a cursor, which on a worker's pooled
+// connection never reaches the database: it could keep answering 200 for up to
+// 60 seconds after the database went away, and a dead connection could escape
+// as a bare 500 -- which this method reports as CodeUnexpectedStatus, the
+// default case below, not IsNotReady (upstream octonomy#177).
 //
 // A SERVER THAT ANSWERS "NOT READY" AND ONE THAT DOES NOT ANSWER AT ALL ARE
 // DIFFERENT FAILURES, and this method keeps them apart:
@@ -233,12 +239,13 @@ func (s *HealthService) Live(ctx context.Context) (*HealthStatus, error) {
 //	case errors.Is(err, octonomy.ErrUnreachable):
 //		// no response at all -- wrong URL, process gone, or the deadline passed
 //	default:
-//		// answered, but not with a health payload: a proxy or gateway spoke
+//		// everything else -- a gateway's error page, say, or the bare 500 above
 //	}
 //
 // Collapsing the first two into one error would hide the distinction an operator
-// most needs: a 503 from the application means "wait", while no response at all
-// means "look somewhere other than the database".
+// most needs: a not-ready answer means "wait", while no response at all usually
+// means "look at the process or the network" -- though a readiness check stuck on
+// its database can look the same.
 func (s *HealthService) Ready(ctx context.Context) (*HealthStatus, error) {
 	return s.probe(ctx, healthReadyPath)
 }

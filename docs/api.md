@@ -493,14 +493,17 @@ check for anything embedding Octonomy.
 | Call | HTTP | Answers |
 | ---- | ---- | ------- |
 | `Health.Live` | `GET /health/live` | `200 {"status": "ok"}`, unconditionally — the process is up |
-| `Health.Ready` | `GET /health/ready` | `200 {"status": "ok"}`, or `503 {"status": "unavailable"}` when the server cannot reach its database |
+| `Health.Ready` | `GET /health/ready` | `200 {"status": "ok"}`, or its not-ready `503 {"status": "unavailable"}` |
 
-**How promptly `Ready` goes false depends on the server.** From server 3.2.2 the probe runs `SELECT 1`
-on every call and answers `503` on the first probe after the database becomes unreachable. Before it,
-a worker reusing a pooled connection could keep answering `200` for up to 60 seconds after the
-database went away, and a dead connection could escape as a bare `500`. The SDK reports that `500` as
-`CodeUnexpectedStatus`, not `IsNotReady`, because no status body comes with it
-([upstream octonomy#177](https://github.com/octoverse-id/octonomy/issues/177)).
+**How promptly `Ready` goes false depends on the server.** Since server 3.2.2 the probe checks the
+database on every call by running `SELECT 1`, so once the database is gone a probe no longer answers
+`200` off a stale pooled connection. Typically it answers `503`; a check that hangs instead can leave
+the caller with no answer before its deadline, which the SDK reports as `ErrUnreachable`. A `200`
+says no more than that the database answered: `SELECT 1` reads no table, so a server whose database
+was never migrated reports ready too. Before 3.2.2, a worker reusing a pooled connection could keep
+answering `200` for up to 60 seconds after the database went away, and a dead connection could escape
+as a bare `500`. The SDK reports that `500` as `CodeUnexpectedStatus`, not `IsNotReady`, because no
+status body comes with it ([upstream octonomy#177](https://github.com/octoverse-id/octonomy/issues/177)).
 
 **Two entry points, one code path.** `New` requires a `Token` and a `TenantID`, so a caller with
 neither could not construct a client at all in order to reach an endpoint that needs neither —
@@ -548,7 +551,7 @@ case octonomy.IsNotReady(err):
 case errors.Is(err, octonomy.ErrUnreachable):
 	// no response at all — refused, DNS, TLS, timeout, cancelled context
 default:
-	// answered, but not with a health payload: a proxy or gateway spoke
+	// everything else — a gateway's error page, say, or a bare 500
 }
 ```
 
