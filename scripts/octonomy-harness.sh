@@ -448,7 +448,8 @@ cmd_up() {
     # are a deploy step). Without this the token mint below fails first, since
     # it writes a table; but an image started on an unmigrated database boots,
     # /health/ready returns 200 because its SELECT 1 reads no table, and the
-    # first API call dies on a missing relation -- readiness cannot catch this.
+    # first authenticated API call dies on a missing relation -- readiness
+    # cannot catch this.
     log "applying migrations"
     oneshot python manage.py migrate --noinput >/dev/null || fail "migrations failed"
 
