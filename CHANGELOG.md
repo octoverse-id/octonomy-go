@@ -64,7 +64,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     statement. `server-history` takes "Server X fixed" beside "Server X added", for
     `pagination.go`'s account of the tags `ORDER BY`. `main`'s third change for the same refresh,
     "from server" as a range phrase, is not ported: this guard's tightness test refuses it by name,
-    so the four sites that used it now say "since server". Six regression cases and one tightness
+    so the four sites that used it now say "since server". Seven regression cases and one tightness
     case pin the changes.
   - **`TestRecordedVersionMismatchFails`** reads the marker instead of a literal that broke on every
     refresh: `main`'s fix, ported (`drift_test.go` is `advisory` in `tools/contractdrift/main.pin`).

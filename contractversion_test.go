@@ -1571,6 +1571,15 @@ func TestContractVersionGuardCatchesAStaleClaim(t *testing.T) {
 			whatItIs: "\"older than\", with \"//\" between the two words",
 		},
 		{
+			name:     "a range phrase split by a shell comment wrap",
+			path:     "scripts/octonomy-harness.sh",
+			prev:     "# The tags list was unordered on a server older",
+			line:     "# than 3.2.1, with nothing written.",
+			token:    "3.2.1",
+			exempt:   true,
+			whatItIs: "\"older than\", with \"#\" between the two words, as in a script, a Makefile or YAML",
+		},
+		{
 			name:     "a range phrase split by a Markdown wrap",
 			path:     "README.md",
 			prev:     "The tags list repeated rows on servers older",
