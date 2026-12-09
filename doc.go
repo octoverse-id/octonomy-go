@@ -30,23 +30,20 @@
 // (go1.13.15, August 2020, was its last release), so pinning there is an informed
 // trade rather than a safe harbour. See docs/versioning.md and SECURITY.md.
 //
-// This tree is v2.0.0-rc.1, the modern line's current release, its FIRST
-// RELEASE CANDIDATE, and still a prerelease on purpose; v2.0.0-alpha.1 was the
-// first version of the line. go get on the /v2 path resolves the highest
-// prerelease without anyone naming a version, because the go command prefers a
-// prerelease when no stable release of that major exists. The suffix comes off
-// at API FREEZE, not at some endpoint count: no further breaking changes
-// intended, real-server integration green, docs current, the /api/v2-by-default
-// decision revisited (settled 2026-09-15 -- docs/versioning.md), and one
-// release candidate validated. Four were met before this cut; the last is what
-// this release exists to become, and cutting a candidate is not validating one,
-// which is why the suffix is still here.
+// This tree is v2.0.0, the modern line's current release and its FIRST STABLE
+// RELEASE; v2.0.0-alpha.1 was the first version of the line, and v2.0.0-rc.1
+// its release candidate. go get on the /v2 path resolves the highest stable
+// release without anyone naming a version, and a prerelease is reached only by
+// naming it. The suffix came off once all five criteria in docs/versioning.md
+// were met: no further breaking changes intended, real-server integration
+// green, docs current, the /api/v2-by-default decision revisited (settled
+// 2026-09-15), and one release candidate validated. v2.0.0 ships the surface
+// rc.1 froze, unchanged.
 //
-// THE CANDIDATE IS THE FREEZE. rc.1 asserts that no further break is intended.
-// One that proves necessary SUPERSEDES the candidate (v2.0.0-rc.2) rather than
-// riding a version bump, which is what it could still do while the line was on
-// -alpha.N: v2.0.0-alpha.2 carried one, the three *Update structs' field types
-// (#64). Once v2.0.0 ships a break needs a MAJOR and a new import path. The
+// THE API IS STABLE. A breaking change to the exported API now needs a MAJOR
+// release and a new import path (.../octonomy-go/v3), and minors are additive
+// only. Before the candidate a necessary break could ride an alpha bump:
+// v2.0.0-alpha.2 carried one, the three *Update structs' field types (#64). The
 // compat line is released separately; its first release was v1.0.0.
 //
 // No v0.x of either line was ever published. The Version constant read "0.1.0"

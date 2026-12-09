@@ -9,29 +9,26 @@ multi-application tag management and taxonomy service. This SDK is a hand-writte
 (standard library only) client for the REST **v2** API, with `/api/v1` available as a configuration
 option.
 
-> **This tree is `v2.0.0-rc.1`**, the modern line's current release, its **first release candidate**,
-> and still a prerelease on purpose (`v2.0.0-alpha.1` was the first version of the line). Every
+> **This tree is `v2.0.0`**, the modern line's current release and its **first stable release**.
+> `v2.0.0-alpha.1` was the first version of the line, and `v2.0.0-rc.1` its release candidate. Every
 > resource group the vendored contracts publish is implemented — see
 > [Implemented resources](#implemented-resources). `go get` on the `/v2` path resolves the highest
-> prerelease without anyone naming a version, since Go prefers a prerelease when no stable release of
-> that major exists. **The git tag is what publishes a Go module** — the GitHub release is a separate
-> step that can lag it, so the releases page can show nothing for a version that already installs.
-> The proxy query in [versioning.md](docs/versioning.md#release-state) is what settles which versions
-> are fetchable; a version bump lands with the release PR and the tag follows it.
+> stable release without anyone naming a version; a prerelease is reached only by naming it. **The
+> git tag is what publishes a Go module** — the GitHub release is a separate step that can lag it, so
+> the releases page can show nothing for a version that already installs. The proxy query in
+> [versioning.md](docs/versioning.md#release-state) is what settles which versions are fetchable; a
+> version bump lands with the release PR and the tag follows it.
 >
-> **The candidate is the API freeze.** The suffix comes off at that freeze, not at an endpoint count —
-> the five criteria are in [versioning.md](docs/versioning.md#modern-line-pre-stability), four were
-> met before this cut, and the fifth is *a validated release candidate*, which is what this release
-> exists to become. `rc.1` asserts that **no further breaking change is intended**; one that proves
-> necessary **supersedes the candidate** (`v2.0.0-rc.2`) rather than riding a version bump, which is
-> what it could still do while the line was on `-alpha.N` — `v2.0.0-alpha.2` did exactly that,
+> **The API is stable.** A breaking change to the exported API now needs a **major** release and a
+> new import path, `.../octonomy-go/v3`, and minors are additive only. The suffix came off once the
+> five criteria in [versioning.md](docs/versioning.md#modern-line-pre-stability) were met, the last
+> being a validated release candidate, and `v2.0.0` ships the surface `v2.0.0-rc.1` froze, unchanged.
+> Before the candidate a necessary break could ride an alpha bump: `v2.0.0-alpha.2` did exactly that,
 > changing the field types on the three `*Update` structs
-> ([#64](https://github.com/octoverse-id/octonomy-go/issues/64)). Once `v2.0.0` ships, a break needs a
-> **major** and a new import path. Note that cutting a candidate is not the same as validating one, so
-> the suffix stays until it has been. The **compat** line is released separately, from
-> `support/go1.13`; its first release was `v1.0.0`, tagged 2026-08-26. There has never been a `v0.x`
-> of either line. See
-> [versioning.md](docs/versioning.md) for both lines and their support policies.
+> ([#64](https://github.com/octoverse-id/octonomy-go/issues/64)). The **compat** line is released
+> separately, from `support/go1.13`; its first release was `v1.0.0`, tagged 2026-08-26. There has
+> never been a `v0.x` of either line. See [versioning.md](docs/versioning.md) for both lines and
+> their support policies.
 
 > [!IMPORTANT]
 > **The default REST surface is now `/api/v2`.** Earlier states of this tree targeted `/api/v1`
